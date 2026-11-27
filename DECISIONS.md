@@ -1664,3 +1664,49 @@ pass still goes in `screened_dismissed.json` by hand.
 `pipeline/test_cleared_requests.py` covers the record and the read, `test_shelf_inbox.py` the
 hand-off, and `test_build_dashboard.py` the button, run in node: a click, a reload, an undo,
 and each recorded state.
+
+## D64. The manual checks got read directly
+
+On 2026-11-26 he asked whether Claude and Chrome could do the dashboard's "Manual checks" (the
+`_blind_spot_companies` and `_unpollable_backlog_companies` lists). One session read every
+board directly: in Chrome where the board needs a browser, from the public JSON feed where one
+exists, and through a page fetch for the small sites. The stored `last_hit` lines were mostly
+a month old and read "mirror board" or "dork returned landing pages". On 2026-11-02 the
+monthly backlog run had written the same "no open fit-space role" line to 17 companies. That
+line was wrong for at least one company, whose fitting role had been open since July. The
+direct read found about ten live fit roles across the two lists that the rotation had never
+reported.
+
+He picked the split from a card:
+
+- **Enroll what turned out pollable.** Home Depot's Workday site is `CareerDepot` on wd5 (957
+  postings, under the 1,000 cap). AppFolio moved to Ashby. Transluce is on Gem, which the
+  poller already reads. All three left the manual lists, per the standing rule that polling
+  beats searching.
+- **Read the open feeds every run.** Seven companies answer a plain request with JSON:
+  Amazon, Atlassian, Netflix (Eightfold), Docusign and InComm (Jibe), Honeywell (Oracle
+  Recruiting Cloud), and Alston (BambooHR). They moved to a new `_feed_companies` list that
+  `read_feeds.py` reads at Step 1c-2a. It's visibility, the same treatment the rotation gave
+  them, filtered with the poller's own title tiers to Atlanta, Georgia, or remote-US.
+  `feed_seen.json` marks what's new so a hit is assessed once. It isn't a full adapter in
+  `poll_ats.py`, because six new adapters, each with the contract's probe and pagination
+  proofs, was a much bigger build for boards that rarely carry his titles. A board that
+  starts producing picks is the signal to write a real adapter for it.
+- **Browser-only boards get an attended weekly Chrome pass.** Google, Microsoft (its
+  Eightfold API 403s outside the page), Delta, Cargill, Intuit, Mission (UKG), Acuity,
+  Mitsubishi Electric (now ClearCompany), and the rest need a real browser. A 3 AM run can't
+  count on Chrome being open with the extension connected, and a blocked call in a routine
+  is a silent skip, so the read is the `manual-checks` skill in a session he's at. The
+  nightly run adds a digest alert when the newest direct read is more than 7 days old, since
+  a stale counter on the dashboard is easy to miss.
+
+A feed hit counts as new until a run after its first sighting has written its run record, so
+a night that dies between the script and the assessment doesn't lose it.
+
+One finding left alone: `poll_ats.location_relevant` drops "Norcross, GA" (no country, no
+Atlanta), so an Atlanta-suburb posting written that way never passes the poller. `read_feeds.py`
+treats Georgia places as local on its own; the poller's include list was not changed here.
+
+`pipeline/test_read_feeds.py` covers each feed's parser on a payload in the shape it returned
+that day, the filter against the live config, the seen file, and a broken feed staying one
+line in the output.

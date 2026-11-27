@@ -339,6 +339,7 @@ The daily pipeline's canonical, executable spec is **`pipeline/daily_task_prompt
 | `outcomes.csv` schema migrations | `repair_outcomes.py` | hand-fix drifted rows |
 | `jobs/lead_marks.json` (his Tailor it / Pass on the weekly leads) | `lead_marks.py`, by way of `shelf_inbox.py`; `linkedin_followup.py --requested` stamps each read | hand-edit, or record an answer he didn't click |
 | `jobs/interviews.json` (one entry per interview round, dated; the dashboard's Progress charts read it) | `log_interview.py`, run by the interview-loop skill at its Step 5 | hand-edit, or log a round that hasn't happened yet [D42](DECISIONS.md#d42-the-dashboard-got-a-progress-section) |
+| `jobs/feed_hits_<date>.json`, `jobs/feed_seen.json` (the open-feed companies' nightly read) | `read_feeds.py` at Step 1c-2a | hand-edit `feed_seen.json` to resurface a hit; rerun with `--dry-run` instead [D64](DECISIONS.md#d64-the-manual-checks-got-read-directly) |
 
 **A receipt or outcome from email carries its `sender`, and `sender_check.py` decides whether
 it may move a row:** an ATS domain in `job_mail_terms.json`, LinkedIn's application sender,

@@ -242,31 +242,31 @@
   "_blind_spot_companies": {
     "description": "Named-company rotation for the pipeline's hardest structural gap: companies with NO pollable ATS. The poller speaks Greenhouse, Ashby, Lever, Workday, SmartRecruiters and Workable; these companies use custom career sites (Google, Apple, Amazon, Meta, Microsoft, Delta) or a Workday tenant whose real site name has not been resolved yet. They cannot be enrolled, so the ONLY way they ever surface is a targeted search. Added 2026-07-27 after a user-surfaced Atlanta alert turned up a Google role (Product Solutions Manager, Home) that was a genuinely strong fit and was invisible to every automated source. Verified the same day that Google's careers site has no public JSON API (two candidate endpoints both 404).",
     "rationale": "These misses are NOT random -- they cluster at a small set of known, high-value employers Aneesh would want regardless. So discovery is the wrong tool; a fixed named list is the right one. Deliberately EXCLUDES large institutional employers per Aneesh 2026-07-27 (no Emory Healthcare, no Hartsfield-Jackson airport, no hospital systems, no government). The bar is big tech with real support/CX orgs, plus mid-tier operating companies of roughly the Electrify America shape.",
-    "run_instructions": "Each daily run, take the `rotation_per_run` companies with the OLDEST `last_checked` (nulls first), run each one's `query` via WebSearch, and assess any fit-space hit against the normal rubric. Then write today's date back to `last_checked` for those companies. At 3/run over 15 companies each company gets checked about every 5 days, for 3 WebSearch calls per run. If a company turns out to have a pollable board after all, ENROLL it on the watchlist and delete it from this list -- polling always beats searching.",
+    "run_instructions": "Each daily run, take the `rotation_per_run` companies with the OLDEST `last_checked` (nulls first), run each one's `query` via WebSearch, and assess any fit-space hit against the normal rubric. Then write today's date back to `last_checked` for those companies. At 3/run over 11 companies (2026-11-26, after seven open-feed companies moved to _feed_companies and Home Depot and AppFolio were enrolled) each company gets checked about every 4 days, for 3 WebSearch calls per run. If a company turns out to have a pollable board after all, ENROLL it on the watchlist and delete it from this list -- polling always beats searching. Since 2026-11-26 (D64) these boards also get an attended weekly Chrome read with the manual-checks skill, which writes last_checked and last_hit from the board itself; the search rotation stays as the cheap nightly backstop.",
     "rotation_per_run": 3,
     "companies": [
       {
         "name": "Cargill",
         "why": "Opening an Atlanta office hub and hiring up to 400 tech and engineering roles. This is the rare company where two of the biggest scoring levers stack: Atlanta location, and agriculture/food, which is an explicit passion domain in _scoring_config. Added 2026-08-21 from an exploratory hub-expansion search. Confirmed unpollable the same day: harvest_ats resolved no board from name variants, and the documented site:myworkdayjobs.com fallback returned only OTHER companies' Cargill-adjacent reqs (Marmon, Goddard, Cushman & Wakefield). Cargill runs its own site at careers.cargill.com, so a targeted search is the only way it surfaces. Re-check for a Workday tenant occasionally; a real one would make it enrollable.",
         "query": "site:careers.cargill.com OR \"careers.cargill.com\" (\"customer success\" OR \"technical account manager\" OR \"support operations\" OR \"implementation manager\" OR \"technical operations\") Atlanta OR remote",
-        "last_checked": "2026-11-25",
-        "last_hit": "2026-10-06: no US fit-space role; dork returned only Schiphol food TAM reqs and a Personal Care account manager (sales). Notable signal: Cargill has announced new Digital Technology and Data roles coming to Atlanta; watch for a fit-space posting.",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no support or CX manager role; Atlanta openings are developers, data, and ServiceNow (ServiceNow Knowledge Manager, Wayzata or Atlanta; Director, AI Platform, Atlanta).",
         "careers_url": "https://careers.cargill.com/"
       },
       {
         "name": "Google",
         "why": "Atlanta office. Its gUP org runs a whole family of support roles (Product Support Manager gUP Search, gUP Platforms and Devices, gUP Shopping Support Ops, Product Solutions Manager Home). Confirmed unpollable 2026-07-27. Proven vein: the Home role was tailored that day.",
         "query": "site:google.com/about/careers (\"product support manager\" OR \"product solutions manager\" OR \"support strategy\" OR \"customer support\") Atlanta OR remote",
-        "last_checked": "2026-11-18",
-        "last_hit": "2026-10-12: Product Support Manager, gUP Platforms and Devices Social and Community (Atlanta or Boulder, $114K-$164K) seen on a mirror board; Home Product Excellence (already tailored 2026-10-08) still listed. Google is capped (3 pending applications).",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): Product Support Manager, Google Health (Atlanta or Boulder, Mid, $114K-$163K + bonus, req 112356565977047750), a different req from the July Health row.",
         "careers_url": "https://www.google.com/about/careers/applications/jobs/results/"
       },
       {
         "name": "Microsoft",
         "why": "Atlanta presence, large CX/support org. Custom careers site.",
         "query": "site:jobs.careers.microsoft.com (\"customer success\" OR \"support\" OR \"technical account manager\") Atlanta",
-        "last_checked": "2026-11-19",
-        "last_hit": "2026-10-07: Customer Success Account Manager and Technical CSAM reqs visible only through aggregator mirrors (Atlanta Midtown on-site mentioned by one mirror); nothing confirmed on the Microsoft careers site itself",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): Customer Experience Engineering Manager (Atlanta + 3, people manager, $142.8K-$274.8K, job 200065641, posted Nov 11); read in Chrome, the Eightfold API 403s outside the page.",
         "query_needs_repair": true,
         "careers_url": "https://apply.careers.microsoft.com/"
       },
@@ -274,129 +274,56 @@
         "name": "Apple",
         "why": "Atlanta presence. AppleCare support org. Custom careers site.",
         "query": "site:jobs.apple.com (\"support\" OR \"customer\" OR \"AppleCare\") manager Atlanta",
-        "last_checked": "2026-11-20",
-        "last_hit": "2026-10-07: no Atlanta fit-space role; AppleCare support-engineering manager reqs are Austin and Sunnyvale, Atlanta hits are retail store managers",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no fit; Atlanta has retail, ML data ops, and internships only.",
         "careers_url": "https://jobs.apple.com/en-us/search"
-      },
-      {
-        "name": "Amazon / AWS",
-        "why": "Atlanta offices. Huge TAM/support org. Custom careers site.",
-        "query": "site:amazon.jobs (\"technical account manager\" OR \"customer success\" OR \"support operations\") Atlanta",
-        "last_checked": "2026-11-23",
-        "last_hit": "2026-10-08: site dork returned only EMEA TAM reqs; LinkedIn alerts the same day carried Atlanta 'Technical Account Manager, AWS Enterprise Support, Strategic Industries' ($131K-$178K, bar: 3+ years of technical engineering experience), 'Sr. Technical Account Manager, PlusTAM (SDO)', and 'Engagement Manager, Professional Services'.",
-        "careers_url": "https://www.amazon.jobs/en/search"
       },
       {
         "name": "Meta",
         "why": "Atlanta office. Custom careers site.",
         "query": "site:metacareers.com (\"customer success\" OR \"support\" OR \"operations manager\") Atlanta",
-        "last_checked": "2026-11-23",
-        "last_hit": "2026-10-16: search returned no metacareers.com results; nothing confirmed in Atlanta.",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no fit; Atlanta has 5 legal and reporting roles, remote-US support hits are data center network engineers.",
         "careers_url": "https://www.metacareers.com/jobsearch/"
-      },
-      {
-        "name": "Home Depot",
-        "why": "Atlanta HQ with a real internal tech org. Workday tenant exists but the site name did not resolve on 2026-07-27 (HTTP 422 on the guess). If a search reveals the real site name, switch to polling and enroll.",
-        "query": "site:careers.homedepot.com OR site:myworkdayjobs.com \"home depot\" (\"customer success\" OR \"support manager\" OR \"technical account\")",
-        "last_checked": "2026-11-24",
-        "last_hit": "2026-10-16: 'Senior Manager, CX' (Atlanta, GA, Technology, Temco Logistics team) on careers.homedepot.com/job/22227755; duties not in the snippet.",
-        "careers_url": "https://careers.homedepot.com/"
-      },
-      {
-        "name": "AppFolio",
-        "why": "Property management SaaS for residential and commercial real estate; direct adjacency to iApartments. Added 2026-08-21 after the PropTech dork was disabled and its named targets were finally checked by hand. Confirmed unpollable the same day: harvest_ats resolved no board from name variants across Greenhouse/Ashby/Lever/Workable, and the documented site:myworkdayjobs.com fallback returned only OTHER employers' reqs that list AppFolio as a required skill (Armanino, DCX, Zego) rather than an AppFolio tenant. Runs a custom careers site.",
-        "query": "\"appfolio\" careers (\"customer success\" OR \"technical account manager\" OR \"support operations\" OR \"implementation manager\" OR \"technical support manager\") remote OR Atlanta",
-        "last_checked": "2026-11-24",
-        "last_hit": "2026-10-08: Strategic Customer Success Manager (remote) still visible on The Muse mirror; no direct AppFolio URL surfaced.",
-        "careers_url": "https://www.appfolio.com/open-roles"
       },
       {
         "name": "Yardi",
         "why": "One of the two largest property-management software vendors; direct industry adjacency to iApartments. Added 2026-08-21 alongside AppFolio, same provenance and same result: no board from name variants, and site:myworkdayjobs.com returned only other employers hiring for Yardi SKILLS (EisnerAmper, Realty Income, Apex, Cushman & Wakefield, JLL) rather than a Yardi tenant. That pattern is itself a lesson: for a widely-deployed platform vendor, a skills-name search is dominated by its customers, so the fallback cannot resolve the vendor's own board.",
         "query": "\"yardi\" careers (\"customer success\" OR \"technical account manager\" OR \"support operations\" OR \"implementation manager\" OR \"technical support manager\") remote OR Atlanta",
-        "last_checked": "2026-11-18",
-        "last_hit": "2026-11-09: Atlanta hybrid Associate TAM (below level) and a Technical Account Manager (Atlanta); nothing remote",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no fit; 2 Atlanta openings (counsel, marketing) and 2 remote-US field technicians.",
         "careers_url": "https://careers.yardi.com/openings/"
       },
       {
         "name": "Intuit / Mailchimp",
         "why": "Mailchimp is Atlanta-based and now Intuit-owned. Workday tenant returned 401 on 2026-07-27, so it is auth-gated rather than public.",
         "query": "site:jobs.intuit.com (\"customer success\" OR \"support operations\" OR \"technical account\") Atlanta OR Mailchimp",
-        "last_checked": "2026-11-19",
-        "last_hit": "2026-11-09: Manager, Customer Success (Atlanta) and Head of CS RevOps on jobs.intuit.com, both 2024-era ids, likely stale",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): Customer Success Manager (Services) (Atlanta or Frisco); Head of Workforce Solutions Service Delivery ($165K-$223K, Atlanta among locations); Staff Program Manager, Customer Success ($158K-$214K, Atlanta among locations).",
         "careers_url": "https://jobs.intuit.com/"
       },
       {
         "name": "Delta Air Lines",
         "why": "Atlanta HQ and a personal-interest employer for Aneesh (SkyMiles/Medallion loyalty). Uses Avature, which the poller does not speak. Target its tech/digital org, not airport operations.",
         "query": "site:delta.avature.net OR site:jobs.delta.com (\"customer experience\" OR \"technical\" OR \"operations manager\" OR \"customer success\") technology",
-        "last_checked": "2026-11-25",
-        "last_hit": "2026-10-06: no fit-space hit; dork returned only corporate-careers landing pages and other Delta-named companies. Prior 2026-09-21: identical to 2026-08-18, 08-31 and 09-10. Customer Service Manager MRO, Regional Sales Manager Technical Operations, Specialist Customer Experience Strategy, Software Engineering Manager, and several Product Leader reqs. No tier1/tier2 title. Fourth identical result in a row; repeat-near-miss suppression applies, so no digest line.",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): stretch only: ITSM Change Enablement and Adoption Lead (JobDetail 34154); Product Owner, Digital Self-Service Products (34729).",
         "careers_url": "https://delta.avature.net/en_US/careers"
       },
       {
         "name": "Electrify America",
         "why": "EV charging, a stated passion domain. Confirmed 2026-07-06 to have no Greenhouse/Ashby/Lever/Workday board.",
         "query": "\"Electrify America\" careers (\"customer success\" OR \"technical account manager\" OR \"support operations\" OR \"implementation\")",
-        "last_checked": "2026-11-25",
-        "last_hit": "2026-10-07: no fit-space role confirmed; dork returned a Technical Field Service Project Manager, a Regional Operations Mgr, and contract utility/app-support reqs on jobs.volkswagen-group.com, none Atlanta or remote confirmed",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no fit; 7 openings, none support or CX.",
         "careers_url": "https://jobs.volkswagen-group.com/Electrify_America/search"
-      },
-      {
-        "name": "Alston Construction",
-        "why": "Surfaced an AI Program Manager (Atlanta, $99K-$135K) on 2026-07-20 that was a real substance match. Custom careers site, no pollable board.",
-        "query": "\"Alston Construction\" careers (\"AI program manager\" OR \"technology manager\" OR \"operations manager\")",
-        "last_checked": "2026-11-17",
-        "last_hit": "2026-10-16: no AI/technology-manager opening found; only an Operations Manager (Downers Grove, IL) and an expired Atlanta Digital Process Automation Specialist.",
-        "careers_url": "https://alstonco.com/careers-7/"
-      },
-      {
-        "name": "InComm Payments",
-        "why": "Atlanta HQ payments technology, mid-tier operating company. No pollable board identified.",
-        "query": "\"InComm Payments\" careers (\"customer success\" OR \"technical account manager\" OR \"implementation\" OR \"client support\") Atlanta",
-        "last_checked": "2026-11-17",
-        "last_hit": "2026-10-09: no fit-space role; dork returned only Account Manager I/II (sales/account ops) in Atlanta via mirrors.",
-        "careers_url": "https://jobs.incommpayments.com/jobs"
-      },
-      {
-        "name": "Netflix",
-        "why": "No supported ATS: custom careers site (jobs.netflix.com), confirmed unpollable 2026-07-30 after Greenhouse, Lever, and Workday probes all failed. Surfaced by a LinkedIn alert for 'N-Tech Manager, Technology Systems and Operations (Creative)' -- a tier2c-shaped systems/ops role, so the fit-space is real rather than incidental. Added to the rotation rather than rejected for the same reason Google was: a large employer whose fitting roles are structurally invisible to the poller.",
-        "query": "site:jobs.netflix.com (\"technology systems\" OR \"systems and operations\" OR \"technical support\" OR \"support operations\" OR \"customer operations\") remote OR Atlanta",
-        "last_checked": "2026-11-23",
-        "last_hit": "2026-10-12: no US fit-space role; dork returned only on-site Technology Systems and Operations Specialist reqs (Los Angeles, Sao Paulo, Warsaw) and closed remote postings.",
-        "careers_url": "https://explore.jobs.netflix.net/careers"
-      },
-      {
-        "name": "Docusign",
-        "why": "Major e-signature/agreement platform with a real in-house support and customer-success organisation. Probed Greenhouse, Ashby, Lever and eight Workday tenant/site combinations on 2026-07-30: none resolved, so it is structurally unpollable. Added to rotation rather than rejected for the same reason as Google and Netflix -- the fit-space is genuine, only the plumbing is missing. Surfaced from Aneesh's LinkedIn on-site 'Jobs for you' feed, which is never emailed and therefore invisible to Step 1d-2.",
-        "query": "site:careers.docusign.com (\"customer success\" OR \"technical account\" OR \"support operations\" OR \"implementation\" OR \"technical support manager\") remote OR Atlanta",
-        "last_checked": "2026-11-24",
-        "last_hit": "2026-10-05: NEW 'Customer Success Management Operations Manager' (30421, Multiple Locations) and 'Director, Customer Success Account Management' (30151); Sr. TAM (29696, 29496) and CSM II (US, 30139) still live. Atlanta/remote not confirmed for any.",
-        "careers_url": "https://careers.docusign.com/"
-      },
-      {
-        "name": "Atlassian",
-        "why": "US-remote hiring across most roles, an AI agent product (Rovo), and large support and customer-success orgs. Rejected 2026-07-28 when jobs.lever.co/atlassian came back empty. The real board is iCIMS (careers-americas.icims.com), but on 2026-11-07 all three tenants (americas, apac-atlassian, atlassian) served a custom-skinned front end the iCIMS adapter can't read, the same shape as GitHub. A public JSON feed of every posting exists at https://www.atlassian.com/endpoint/careers/listings (355 postings on 2026-11-07, each with title, locations, category, and its iCIMS portalUrl), so an adapter is possible; until one exists Atlassian rides this rotation. Added 2026-11-07 on Aneesh's yes.",
-        "query": "site:atlassian.com/company/careers (\"support manager\" OR \"support operations\" OR \"escalation\" OR \"technical account manager\" OR \"customer success architect\" OR \"business operations\") (remote OR \"United States\")",
-        "last_checked": "2026-11-19",
-        "last_hit": "2026-11-09: only aggregator copies (Support Account Manager remote, Cloud Support Manager Austin/US remote, Escalation Manager Austin/US remote); none verified on atlassian.com",
-        "careers_url": "https://www.atlassian.com/company/careers/all-jobs"
-      },
-      {
-        "name": "Honeywell",
-        "why": "Industrial lane (2026-10-10), weekly. Atlanta is the Building Automation hub. Oracle Recruiting Cloud (careers.honeywell.com, site CX_1), which the poller does not speak; rejected as unpollable 2026-08-01. Filter the board to Georgia and to US-remote. Any hit is a Step 3.6 lane candidate, not a Step 2 pick.",
-        "query": "site:careers.honeywell.com (\"technical support\" OR \"customer experience\" OR \"customer success\" OR \"contact center\" OR \"support operations\") Atlanta OR Georgia OR remote",
-        "last_checked": "2026-11-18",
-        "last_hit": "2026-10-09 (hand read of the board, industrial sweep): about 90 Georgia or US-remote postings; a senior program manager for technical-support transformation and a customer-experience director in Atlanta were the close ones. Most of the rest is IT transformation, finance, and Building Automation sales.",
-        "careers_url": "https://careers.honeywell.com/en/sites/Honeywell",
-        "lane": "industrial"
       },
       {
         "name": "Georgia-Pacific",
         "why": "Industrial lane (2026-10-10), weekly. Atlanta HQ. Posts on Koch's shared Avature board (koch.avature.net), which the poller does not speak; rejected as unpollable 2026-09-16. The link is the Georgia-Pacific company filter; most Koch postings print no pay and the board shows no posting date. Any hit is a Step 3.6 lane candidate, not a Step 2 pick.",
         "query": "site:koch.avature.net OR site:kochinc.com \"Georgia-Pacific\" Atlanta (\"business systems\" OR \"CRM\" OR \"customer experience\" OR \"customer operations\" OR \"support\")",
-        "last_checked": "2026-11-20",
-        "last_hit": "2026-10-09 (hand read of the board, industrial sweep): 139 Georgia postings, mostly mill, maintenance, and engineering; a senior business systems analyst and a Salesforce CRM analyst in Atlanta were the close ones.",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no fit on the Koch board; plant and manufacturing roles.",
         "careers_url": "https://koch.avature.net/en_US/careers/SearchJobs/?732=6299",
         "lane": "industrial"
       },
@@ -404,10 +331,135 @@
         "name": "Siemens",
         "why": "Industrial lane (2026-10-10), weekly. Smart Infrastructure offices in Alpharetta, Norcross, and Peachtree Corners, plus US-remote roles. Its own careers site (jobs.siemens.com) with no adapter; rejected as unpollable 2026-09-14. Location facets can't be driven by URL, so search the board for Georgia and for Remote; 'Atlanta' also matches Atlanta, TX. Siemens Government Technologies roles may need clearance eligibility. Any hit is a Step 3.6 lane candidate, not a Step 2 pick.",
         "query": "site:jobs.siemens.com (Alpharetta OR Norcross OR \"Peachtree Corners\" OR Georgia OR remote) (\"customer service\" OR \"technical support\" OR \"remote services\" OR \"customer success\" OR \"digital transformation\")",
-        "last_checked": "2026-11-20",
-        "last_hit": "2026-10-09 (keyword read of the board, industrial sweep): nothing squarely in line; remote-services program, customer-service project, and digital-transformation analyst roles sit next to it.",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no fit in Georgia; CSM Utilities is Boston, Client Service Manager Building Automation is Pittsburgh below the floor.",
         "careers_url": "https://jobs.siemens.com/en_US/externaljobs/SearchJobs/",
         "lane": "industrial"
+      }
+    ]
+  },
+  "_feed_companies": {
+    "description": "Named employers with no poller adapter but an open JSON job feed. pipeline/read_feeds.py reads every one each run (no browser, no WebSearch) and writes jobs/feed_hits_<date>.json; Step 1c-2 assesses the new hits. Moved off _blind_spot_companies 2026-11-26 (D64) after a direct read of every manual-check board found live fit roles the search rotation had missed. Visibility only, same as the rotation: no scoring or tailoring from here without the normal rubric. A company that gains a real ATS board gets enrolled and removed from this list.",
+    "companies": [
+      {
+        "name": "Amazon / AWS",
+        "why": "Atlanta offices. Huge TAM/support org. Custom careers site.",
+        "last_checked": "2026-11-23",
+        "last_hit": "2026-10-08: site dork returned only EMEA TAM reqs; LinkedIn alerts the same day carried Atlanta 'Technical Account Manager, AWS Enterprise Support, Strategic Industries' ($131K-$178K, bar: 3+ years of technical engineering experience), 'Sr. Technical Account Manager, PlusTAM (SDO)', and 'Engagement Manager, Professional Services'.",
+        "careers_url": "https://www.amazon.jobs/en/search",
+        "feed": {
+          "kind": "amazon",
+          "location": "Atlanta, GA, United States",
+          "queries": [
+            "technical account manager",
+            "support operations",
+            "customer success",
+            "support manager",
+            "customer experience"
+          ]
+        },
+        "moved_from_blind_spot": "2026-11-26"
+      },
+      {
+        "name": "Atlassian",
+        "why": "US-remote hiring across most roles, an AI agent product (Rovo), and large support and customer-success orgs. Rejected 2026-07-28 when jobs.lever.co/atlassian came back empty. The real board is iCIMS (careers-americas.icims.com), but on 2026-11-07 all three tenants (americas, apac-atlassian, atlassian) served a custom-skinned front end the iCIMS adapter can't read, the same shape as GitHub. A public JSON feed of every posting exists at https://www.atlassian.com/endpoint/careers/listings (355 postings on 2026-11-07, each with title, locations, category, and its iCIMS portalUrl), so an adapter is possible; until one exists Atlassian rides this rotation. Added 2026-11-07 on Aneesh's yes.",
+        "last_checked": "2026-11-19",
+        "last_hit": "2026-11-09: only aggregator copies (Support Account Manager remote, Cloud Support Manager Austin/US remote, Escalation Manager Austin/US remote); none verified on atlassian.com",
+        "careers_url": "https://www.atlassian.com/company/careers/all-jobs",
+        "feed": {
+          "kind": "atlassian",
+          "url": "https://www.atlassian.com/endpoint/careers/listings"
+        },
+        "moved_from_blind_spot": "2026-11-26"
+      },
+      {
+        "name": "Netflix",
+        "why": "No supported ATS: custom careers site (jobs.netflix.com), confirmed unpollable 2026-07-30 after Greenhouse, Lever, and Workday probes all failed. Surfaced by a LinkedIn alert for 'N-Tech Manager, Technology Systems and Operations (Creative)' -- a tier2c-shaped systems/ops role, so the fit-space is real rather than incidental. Added to the rotation rather than rejected for the same reason Google was: a large employer whose fitting roles are structurally invisible to the poller.",
+        "last_checked": "2026-11-23",
+        "last_hit": "2026-10-12: no US fit-space role; dork returned only on-site Technology Systems and Operations Specialist reqs (Los Angeles, Sao Paulo, Warsaw) and closed remote postings.",
+        "careers_url": "https://explore.jobs.netflix.net/careers",
+        "feed": {
+          "kind": "eightfold",
+          "host": "explore.jobs.netflix.net",
+          "domain": "netflix.com",
+          "queries": [
+            "support",
+            "operations",
+            "customer",
+            "systems"
+          ]
+        },
+        "moved_from_blind_spot": "2026-11-26"
+      },
+      {
+        "name": "Docusign",
+        "why": "Major e-signature/agreement platform with a real in-house support and customer-success organisation. Probed Greenhouse, Ashby, Lever and eight Workday tenant/site combinations on 2026-07-30: none resolved, so it is structurally unpollable. Added to rotation rather than rejected for the same reason as Google and Netflix -- the fit-space is genuine, only the plumbing is missing. Surfaced from Aneesh's LinkedIn on-site 'Jobs for you' feed, which is never emailed and therefore invisible to Step 1d-2.",
+        "last_checked": "2026-11-24",
+        "last_hit": "2026-10-05: NEW 'Customer Success Management Operations Manager' (30421, Multiple Locations) and 'Director, Customer Success Account Management' (30151); Sr. TAM (29696, 29496) and CSM II (US, 30139) still live. Atlanta/remote not confirmed for any.",
+        "careers_url": "https://careers.docusign.com/",
+        "feed": {
+          "kind": "jibe",
+          "host": "careers.docusign.com",
+          "queries": [
+            "customer success",
+            "support",
+            "customer experience",
+            "implementation",
+            "operations"
+          ]
+        },
+        "moved_from_blind_spot": "2026-11-26"
+      },
+      {
+        "name": "InComm Payments",
+        "why": "Atlanta HQ payments technology, mid-tier operating company. No pollable board identified.",
+        "last_checked": "2026-11-17",
+        "last_hit": "2026-10-09: no fit-space role; dork returned only Account Manager I/II (sales/account ops) in Atlanta via mirrors.",
+        "careers_url": "https://jobs.incommpayments.com/jobs",
+        "feed": {
+          "kind": "jibe",
+          "host": "jobs.incommpayments.com",
+          "queries": [
+            ""
+          ]
+        },
+        "moved_from_blind_spot": "2026-11-26"
+      },
+      {
+        "name": "Honeywell",
+        "why": "Industrial lane (2026-10-10), weekly. Atlanta is the Building Automation hub. Oracle Recruiting Cloud (careers.honeywell.com, site CX_1), which the poller does not speak; rejected as unpollable 2026-08-01. Filter the board to Georgia and to US-remote. Any hit is a Step 3.6 lane candidate, not a Step 2 pick.",
+        "last_checked": "2026-11-18",
+        "last_hit": "2026-10-09 (hand read of the board, industrial sweep): about 90 Georgia or US-remote postings; a senior program manager for technical-support transformation and a customer-experience director in Atlanta were the close ones. Most of the rest is IT transformation, finance, and Building Automation sales.",
+        "careers_url": "https://careers.honeywell.com/en/sites/Honeywell",
+        "lane": "industrial",
+        "feed": {
+          "kind": "oracle_ce",
+          "host": "ibqbjb.fa.ocs.oraclecloud.com",
+          "site": "CX_1",
+          "job_url": "https://careers.honeywell.com/en/sites/Honeywell/job/{id}",
+          "queries": [
+            "customer experience",
+            "technical support",
+            "customer success",
+            "support operations",
+            "customer care",
+            "service delivery",
+            "AI"
+          ]
+        },
+        "moved_from_blind_spot": "2026-11-26"
+      },
+      {
+        "name": "Alston Construction",
+        "why": "Surfaced an AI Program Manager (Atlanta, $99K-$135K) on 2026-07-20 that was a real substance match. Custom careers site, no pollable board.",
+        "last_checked": "2026-11-17",
+        "last_hit": "2026-10-16: no AI/technology-manager opening found; only an Operations Manager (Downers Grove, IL) and an expired Atlanta Digital Process Automation Specialist.",
+        "careers_url": "https://alstonco.com/careers-7/",
+        "feed": {
+          "kind": "bamboohr",
+          "subdomain": "alstonco"
+        },
+        "moved_from_blind_spot": "2026-11-26"
       }
     ]
   },
@@ -421,137 +473,129 @@
         "name": "Barracuda",
         "why": "'Manager, Technical Support' role confirmed via LinkedIn job 4446133973, Alpharetta GA (Hybrid), tier-1 word-order variant. Apply resolves to app.jobvite.com, an ATS the poller doesn't speak.",
         "query": "\"Barracuda\" careers \"Technical Support\" Alpharetta OR Atlanta",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no fit; the careers page's JS widget lists jobs (a bare fetch sees none), Alpharetta has a renewals sales rep only.",
         "careers_url": "https://www.barracuda.com/company/careers"
       },
       {
         "name": "Mission Communications LLC",
         "why": "'Customer Experience and Technical Support Manager' confirmed via LinkedIn job 4423044898, Norcross GA (Hybrid), tier-1 loose match. No ATS board found under any deterministic slug guess.",
         "query": "\"Mission Communications\" careers \"Technical Support Manager\" Norcross OR Atlanta",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): Customer Experience and Technical Support Manager is STILL OPEN (Norcross hybrid, req CUSTO001309, posted Jul 22); the 2026-11-02 line below was wrong.",
         "careers_url": "https://tasimeasurement.rec.pro.ukg.net/TAS1500TASI/JobBoard/2fb92a77-0aea-4e34-864b-11b2e6f60345/"
       },
       {
         "name": "Institute for AI Policy and Strategy",
         "why": "80,000 Hours lead: 'People Operations Manager', Remote US/UK, $105K-$115K -- real title, real salary, tier fit. Apply link is careers.rethinkpriorities.org (fiscal-sponsor custom career site), not a supported ATS.",
         "query": "\"Institute for AI Policy and Strategy\" OR \"IAPS\" careers site:careers.rethinkpriorities.org",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no fit; one role, Head of DC Special Projects.",
         "careers_url": "https://www.iaps.ai/careers"
       },
       {
         "name": "EV Connect",
         "why": "'Customer Success Manager' role, EV charging passion domain, surfaced via Passion Verticals discovery. No Greenhouse/Ashby/Lever board found.",
         "query": "\"EV Connect\" careers \"Customer Success Manager\"",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): careers page gone; evconnect.com/careers redirects to the company page.",
         "careers_url": "https://www.evconnect.com/careers"
       },
       {
         "name": "Assiduus Global",
         "why": "Atlanta-based AI-powered middleware platform for cross-border e-commerce, $25M pre-Series B (Bajaj Finserv, March 2026). Genuinely AI-native and Atlanta -- double passion/geo fit. Own site mentions active Operations roles but no supported ATS found.",
         "query": "\"Assiduus Global\" careers Atlanta \"Operations\"",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no listings on the careers page.",
         "careers_url": "https://www.assiduusglobal.com/careers/"
       },
       {
         "name": "Fusion Risk Management",
         "why": "'Customer Success Manager' role, surfaced via BuiltIn Remote. No Greenhouse/Ashby/Lever board found (WebSearch keeps surfacing an unrelated company, Commonwealth Fusion Systems).",
         "query": "\"Fusion Risk Management\" careers \"Customer Success Manager\"",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
-        "careers_url": "https://www.fusionrm.com/about-us/careers/"
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): board is Hirebridge (recruit.hirebridge.com cid 8052); Sr Implementation Consultant (US-Remote) is the nearest, IC.",
+        "careers_url": "https://recruit.hirebridge.com/v3/CareerCenter/v2/?cid=8052"
       },
       {
         "name": "ModelOp",
         "why": "'Customer Success' role helping enterprises implement AI governance workflows -- AI-governance vertical discovery hit. Greenhouse slug guess 'modelop' 404'd.",
         "query": "\"ModelOp\" careers \"Customer Success\"",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no fit; AI Enablement Engineer and Enterprise AE only.",
         "careers_url": "https://www.modelop.com/company/careers"
       },
       {
         "name": "Espressive",
         "why": "AI service desk platform -- 'would be a fit' per the original discovery note. Greenhouse slug 'espressive' 404'd.",
         "query": "\"Espressive\" careers \"Customer Success\" OR \"Support\"",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: now Espresa on Greenhouse; only UK CSM and a closed role; queued for enrollment check",
-        "careers_url": "https://resolve.io/careers"
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): Espresa Greenhouse board exists with 0 open roles.",
+        "careers_url": "https://job-boards.greenhouse.io/espresa"
       },
       {
         "name": "InVue",
         "why": "'Customer Support Manager-Americas' confirmed role, Charlotte NC. Uses Jobvite (jobs.jobvite.com/invue), unsupported ATS.",
         "query": "\"InVue\" careers \"Customer Support Manager\" Charlotte",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no fit; 12 Jobvite roles, the Client Success Manager is Melbourne FL.",
         "careers_url": "https://jobs.jobvite.com/invue/search"
-      },
-      {
-        "name": "Transluce",
-        "why": "'Operations Generalist' role, SF Bay Area, AI-safety org. Hosts on jobs.gem.com, an ATS the poller doesn't speak.",
-        "query": "\"Transluce\" AI safety careers \"Operations\"",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
-        "careers_url": "https://jobs.gem.com/transluce"
       },
       {
         "name": "RealPage",
         "why": "Named target company in the PropTech discovery source notes. Re-confirmed 2026-08-18 (targeted site:myworkdayjobs.com search) still has no resolvable board -- likely a custom or unresolved Workday tenant.",
         "query": "\"RealPage\" careers \"Customer Success\" OR \"Implementation Manager\" OR \"Support Operations\"",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no US fit; Customer Support, Customer Success, and Professional Services roles are in Manila and Cebu.",
         "careers_url": "https://join.realpage.com/join/jobs/categories"
       },
       {
         "name": "Avanos Medical",
         "why": "Health-tech passion domain. Confirmed custom career site (careers.avanos.com), not on Greenhouse/Ashby/Lever/Workday -- a genuine no-board case, not a slug-guessing miss. A fit-space Systems-shaped role was seen at discovery time.",
         "query": "site:careers.avanos.com \"Customer Success\" OR \"Support Operations\" OR \"Implementation\"",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no fit; Georgia roles are Customer Service Analyst II and sales.",
         "careers_url": "https://careers.avanos.com/"
       },
       {
         "name": "West Physics",
         "why": "Atlanta-based medical imaging accreditation/radiation-physics consulting firm, recapitalized by Incline Equity Partners (PE, June 2026). Custom career site (westphysics.com/about/careers/), Atlanta-geo relevance even without a strong confirmed role yet.",
         "query": "\"West Physics\" Atlanta careers \"Operations\" OR \"Support\"",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no specific openings.",
         "careers_url": "https://westphysics.com/about/careers/"
       },
       {
         "name": "Meltwater",
         "why": "Media and social intelligence platform with an Atlanta office. Careers site is meltwatercareers.ttcportals.com, an ATS the poller has no adapter for (403 to WebFetch). Added 2026-10-02 after Aneesh surfaced 'AI Success Architect' (MCP, skills, and agent work with customers), a role built around what he already does.",
         "query": "\"Meltwater\" careers (\"AI Success\" OR \"Customer Success\" OR \"Implementation\" OR \"Solutions Consultant\") Atlanta",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): Atlanta: Enterprise Customer Success Executive II (relationship CSM, stretch); the AI Success Architect role is gone.",
         "careers_url": "https://meltwatercareers.ttcportals.com/search/jobs"
       },
       {
         "name": "Tufts University",
         "why": "Tufts Technology Services posted 'AI Platform Manager' (req 23731, tagged Remote, $108.2K-$162.4K, one-year limited term), surfaced by Aneesh 2026-10-09. Board is iCIMS tenant 'tuftscareers' behind a custom skin at jobs.tufts.edu that fetch_icims cannot read. The Remote tag is only on Tufts' own site; LinkedIn shows 'Massachusetts'.",
         "query": "site:jobs.tufts.edu (\"AI\" OR \"platform\" OR \"systems manager\" OR \"support manager\") remote",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): remote board shows 3 roles; AI Platform Manager is still posted.",
         "careers_url": "https://jobs.tufts.edu/jobs?tags1=Remote"
       },
       {
         "name": "Mitsubishi Electric Trane HVAC US",
         "why": "Industrial lane (2026-10-10), monthly. METUS, Suwanee, GA: the Mitsubishi and Trane ductless joint venture, not Trane Technologies. HRM Direct board shared with Mitsubishi Electric US (division filter 140325), which the poller does not speak. Customer support runs under 'Customer Care'. The board prints pay and no posting dates. Any hit is a Step 3.6 lane candidate.",
         "query": "\"Mitsubishi Electric Trane\" Suwanee (\"customer care\" OR \"technical support\" OR \"customer experience\" OR \"CRM\") manager",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
-        "careers_url": "https://meus-mea.hrmdirect.com/employment/job-openings.php?search=true&dept=-1&city=-1&state=-1&cust_sort1=140325",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): board moved to ClearCompany (apply.clearcompany.com/meus-mea); Director, ERP & CRM (Suwanee, METUS) is a systems stretch.",
+        "careers_url": "https://apply.clearcompany.com/meus-mea",
         "lane": "industrial"
       },
       {
         "name": "Acuity Brands",
         "why": "Industrial lane (2026-10-10), monthly. Acuity Inc.; Distech Controls and Atrius post on the same board. Atlanta HQ with Conyers and Decatur sites. SuccessFactors, but the feed is the bare 'urlset' shape: the adapter resolves one page per posting and stops at SUCCESSFACTORS_URLSET_DETAIL_CAP (60) of 283, in no date order, so enrolling it would read an arbitrary fifth of the board (2 of the 10 Georgia roles a hand read kept fell inside). Manual until that cap is revisited. Any hit is a Step 3.6 lane candidate.",
         "query": "site:careers.acuityinc.com (Atlanta OR Conyers OR Decatur) (\"customer service\" OR \"technical support\" OR \"customer experience\" OR \"support operations\" OR \"business systems\")",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: no open fit-space role in Atlanta or remote US",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): Manager Customer Care (Conyers, leads the US order support team, no pay, /job/Conyers-Manager-Customer-Care-GA-30012/1440584900/); Product Support Project Manager (Conyers, $68.6K-$148K).",
         "careers_url": "https://careers.acuityinc.com/",
         "lane": "industrial"
       },
@@ -559,17 +603,17 @@
         "name": "Swiftly",
         "why": "De-enrolled 2026-10-10 (frozen-board sweep). The company moved its jobs to Kula (careers.kula.ai/swiftly), which the poller has no adapter for; lever/goswift still answers with a single 2021 posting, so the poller had been reading a dead board. Transit data SaaS, San Francisco, 51-200. Was enrolled 2026-07-02 on a verified Implementation Manager (SaaS, US) and a Customer Training & Adoption Specialist, both US-remote-reachable.",
         "query": "\"Swiftly\" transit (\"implementation manager\" OR \"customer success\" OR \"customer training\" OR \"support operations\")",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: Lever board goswift found; Implementation Manager listing 404s, likely closed; queued for enrollment",
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): no fit; 7 Kula roles, finance, legal, and sales.",
         "careers_url": "https://careers.kula.ai/swiftly"
       },
       {
         "name": "CBTS",
         "why": "De-enrolled 2026-10-10 (frozen-board sweep). The company moved its jobs to Eightfold at jobs.cbts.com, which the poller has no adapter for; rippling/cbts returns 404. Professional Services (staff augmentation) roles post separately at cbts.my.salesforce-sites.com/jobboard/. IT managed services, 2000+. Was enrolled by hand 2026-08-24 on a LinkedIn alert for an 'AI Solutions Manager' (up to $150K).",
         "query": "\"CBTS\" (\"AI solutions\" OR \"support operations\" OR \"customer success\" OR \"service delivery\") manager",
-        "last_checked": "2026-11-02",
-        "last_hit": "2026-11-02: Rippling board found (ats.rippling.com/cbts), Manager of Service Delivery, location unconfirmed; queued for enrollment",
-        "careers_url": "https://jobs.cbts.com/careers?location=United+States"
+        "last_checked": "2026-11-26",
+        "last_hit": "2026-11-26 (direct read of the board): Customer Success Manager (US remote, posted ~3 months ago); the rest are sales and network.",
+        "careers_url": "https://jobs.cbts.com/careers"
       }
     ],
     "last_monthly_run": "2026-10-01"
@@ -10204,6 +10248,40 @@
       "enrolled_via": "harvest_ats.py automated slug resolution",
       "needs_vertical_classification": true,
       "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (10 jobs, newest posting 2026-11-23) with 3 fit-titles at harvest time (3 tier3(location-gated)), e.g. 'Customer Success Manager' [Remote Atlanta, Georgia, United States]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+    },
+    {
+      "name": "Home Depot",
+      "ats": "workday",
+      "slug": "homedepot",
+      "wd_host": "homedepot.wd5.myworkdayjobs.com",
+      "wd_tenant": "homedepot",
+      "wd_site": "CareerDepot",
+      "priority": "medium",
+      "headcount_band": "2000+",
+      "enrolled_date": "2026-11-26",
+      "enrolled_via": "Manual-checks sweep 2026-11-26 (D64): the Workday site resolved as CareerDepot on wd5 (the 2026-07-27 guess on wd1 had 422'd), so it moved off _blind_spot_companies.",
+      "reason": "Atlanta HQ with a real internal tech org. Board verified live 2026-11-26 by direct CXS query: 957 postings, under the poller's 1,000 Workday cap. Open that day: Manager ePro Ops Support (Atlanta, runs the eProcurement support team) and Manager Automation and Enablement (Atlanta, low-code and AI automation for Store Ops).",
+      "careers_url": "https://careers.homedepot.com/"
+    },
+    {
+      "name": "AppFolio",
+      "ats": "ashby",
+      "slug": "appfolio",
+      "priority": "medium",
+      "headcount_band": "501-2000",
+      "enrolled_date": "2026-11-26",
+      "enrolled_via": "Manual-checks sweep 2026-11-26 (D64): careers page now embeds jobs.ashbyhq.com/appfolio, so it moved off _blind_spot_companies.",
+      "reason": "Property management software, direct adjacency to iApartments. Ashby board verified live 2026-11-26 (40 postings, pay shown). Open that day: Sr. Manager, Customer Success (remote, $138.4K-$173K) and Strategic Customer Success Manager (remote hub Atlanta, $114.4K-$143K)."
+    },
+    {
+      "name": "Transluce",
+      "ats": "gem",
+      "slug": "transluce",
+      "priority": "low",
+      "headcount_band": "1-50",
+      "enrolled_date": "2026-11-26",
+      "enrolled_via": "Manual-checks sweep 2026-11-26 (D64): the Gem adapter (ats_gem.py) reads jobs.gem.com/transluce, so it moved off _unpollable_backlog_companies.",
+      "reason": "'Operations Generalist' role, SF Bay Area, AI-safety org. Hosts on jobs.gem.com, an ATS the poller doesn't speak."
     }
   ]
 }

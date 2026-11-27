@@ -83,7 +83,8 @@ def hit(query: str, candidate: str) -> bool:
 # Manual-coverage blocks in watchlist_companies.json. These hold companies the
 # poller structurally CANNOT reach but which ARE actively covered by a rotation,
 # so a hit here means "already handled", not "new discovery".
-MANUAL_BLOCKS = ("_blind_spot_companies", "_unpollable_backlog_companies")
+# _feed_companies (D64) is read by read_feeds.py every run, so it counts as covered too.
+MANUAL_BLOCKS = ("_blind_spot_companies", "_feed_companies", "_unpollable_backlog_companies")
 
 
 def load_known() -> list[str]:

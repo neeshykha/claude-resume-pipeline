@@ -527,12 +527,38 @@ Known access quirks (do not retry once failed): Wellfound/Glassdoor/Remoterocket
 on WebFetch — snippets only. Ashby/Workday/NICE careers pages are JS-rendered — use API
 endpoints. LinkedIn redirects to login — snippets only.
 
+### 1c-2a. Open-feed companies (no poller adapter, but a JSON feed)
+
+Run `.venv/bin/python pipeline/read_feeds.py`. It reads every company in
+`watchlist_companies.json → _feed_companies` (Amazon, Atlassian, Netflix, Docusign, InComm,
+Honeywell, Alston as of 2026-11-26) straight from its job feed, filters with the poller's own
+title tiers to Atlanta, Georgia, or remote-US, and writes `pipeline/jobs/feed_hits_<date>.json`.
+Read that file. For each hit marked `"new": true`, assess it on the normal rubric exactly as you
+would a blind-spot hit, and give each one that fits a line in the digest's "Manual channel — no
+pollable board" section: company, title, location, link. A hit stays `new` until a run after
+its first sighting has written `run_[date].json`, so a night that dies here loses nothing; a hit
+that isn't `new` was already handled and needs nothing. A company's `why` still governs its lane
+(Honeywell's hits are Step 3.6 industrial-lane candidates, not Step 2 picks). A company whose
+`status` starts with `error`, or a missing `feed_hits_[date].json`, gets one line in the run
+notes and in the digest's alerts; don't fall back to a WebSearch for it.
+
+**Weekly-read nudge.** The companies left on the two manual lists get an attended weekly Chrome
+read with the `manual-checks` skill, which stamps `last_hit` with "(direct read of the board)".
+If the newest such stamp across `_blind_spot_companies` is more than 7 days old, add one alert
+line to the digest: "Manual checks due: last direct read <date>. Run /manual-checks in a session
+at the Mac." These companies left the WebSearch rotation
+below on 2026-11-26 because a direct read of their boards found live fit roles the rotation had
+missed. [D64](../DECISIONS.md#d64-the-manual-checks-got-read-directly)
+
 ### 1c-2. Blind-spot company rotation (companies with NO pollable ATS)
 
 Read `watchlist_companies.json → _blind_spot_companies`. Take the `rotation_per_run`
 companies with the OLDEST `last_checked` (nulls first), run each one's `query` via
 WebSearch, and assess any fit-space hit on the normal rubric. Write today's date back to
-`last_checked` for exactly those companies.
+`last_checked` for exactly those companies. Replace `last_hit` only when the search turned up
+a live fit role, written as `"<date> (web search): ..."`; a search that found nothing leaves
+the line alone, so it never overwrites the weekly "(direct read of the board)" result with a
+vaguer one (D64).
 
 These are named employers that CANNOT be enrolled because they use custom career sites
 (Google, Apple, Amazon, Meta, Microsoft, Delta) or an unresolved Workday tenant. A targeted
