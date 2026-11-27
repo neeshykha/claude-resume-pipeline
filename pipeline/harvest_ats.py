@@ -1951,7 +1951,13 @@ def _score_board(jobs, matcher, hard_excluded):
 
 
 def _norm_title(t) -> str:
-    return " ".join(re.sub(r"[^a-z0-9]+", " ", str(t or "").lower()).split())
+    # "&" reads as the word "and" (2026-11-26). A LinkedIn card spelled a title
+    # "Strategy, and Operations" while the employer's own board spelled it
+    # "Strategy, & Operations"; with "&" dropped as punctuation neither string
+    # contained the other, and the company's real board was rejected as a
+    # probable name collision.
+    s = str(t or "").lower().replace("&", " and ")
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", s).split())
 
 
 _WHY_TITLE = re.compile(r"^LinkedIn alert [0-9-]+: (.+?) \[")
