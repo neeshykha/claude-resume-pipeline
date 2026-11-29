@@ -1902,9 +1902,9 @@ function screened(){
 
 // The weekly leads (2026-10-15, D41). Two answers a row: Tailor it queues a package for the
 // next weekday run, Pass takes it off. Both wait in LKEY until shelf_inbox.py records them.
-var LEADG={unreachable:["Strong roles the poller can't reach","Tier 1 or 2 in Atlanta or remote US, at companies with no board the daily run can read. These never competed for a package."],
+var LEADG={unreachable:["Strong roles the poller can't reach","Tier 1 or 2 in Atlanta or remote US, at companies the daily run doesn't poll: a blind-spot careers site, or a company the harvest turned away. Each row says why. These never competed for a package."],
   never_picked:['Watched companies, never picked','The poller reads these boards and the role still lost on score or rank. Tailor it here says the scoring missed one.'],
-  no_board:['Companies with no board yet','A good role turned up at each, and the board its name resolved to looks like some other company.']};
+  no_board:['Companies with no board yet','A good role turned up at each, and the harvest found no board under its name, or the board its name resolved to looks like some other company. Each row says which.']};
 var LOCL={atlanta:'Atlanta','atlanta-hybrid':'Atlanta hybrid',remote:'Remote','us-national':'US'};
 var LEAD_SHOW=20, leadsAll=false;
 function leadsOpen(){return LROWS.filter(function(x){return !lmarks[x.id]}).length}

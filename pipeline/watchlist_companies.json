@@ -10337,6 +10337,66 @@
       "enrolled_via": "harvest_ats.py automated slug resolution",
       "needs_vertical_classification": true,
       "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (22 jobs, newest posting 2026-11-19) with 2 fit-titles at harvest time (2 tier2), e.g. 'Senior Implementation Manager' [Remote]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+    },
+    {
+      "name": "monday.com",
+      "ats": "ashby",
+      "slug": "monday.com",
+      "priority": "low",
+      "enrolled_date": "2026-11-29",
+      "enrolled_via": "harvest_ats.py re-check of the board on its rejection record",
+      "needs_vertical_classification": true,
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (128 jobs, newest posting 2026-11-27) with 9 fit-titles at harvest time (9 tier2), e.g. 'Deployment Strategist' [Atlanta]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+    },
+    {
+      "name": "Vesta",
+      "ats": "ashby",
+      "slug": "vesta",
+      "priority": "low",
+      "enrolled_date": "2026-11-29",
+      "enrolled_via": "harvest_ats.py re-check of the board on its rejection record",
+      "needs_vertical_classification": true,
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (12 jobs, newest posting 2026-11-18) with 1 fit-titles at harvest time (1 tier2), e.g. 'Implementation Manager' [Remote]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+    },
+    {
+      "name": "Ethena",
+      "ats": "lever",
+      "slug": "ethena",
+      "priority": "low",
+      "enrolled_date": "2026-11-29",
+      "enrolled_via": "harvest_ats.py re-check of the board on its rejection record",
+      "needs_vertical_classification": true,
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (8 jobs, newest posting 2026-11-20) with 2 fit-titles at harvest time (1 tier2c, 1 tier3(location-gated)), e.g. 'Customer Success Engineer' [Remote]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+    },
+    {
+      "name": "ShipBob",
+      "ats": "greenhouse",
+      "slug": "shipbobinc",
+      "priority": "low",
+      "enrolled_date": "2026-11-29",
+      "enrolled_via": "harvest_ats.py re-check of the board on its rejection record",
+      "needs_vertical_classification": true,
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (58 jobs, newest posting 2026-11-23) with 1 fit-titles at harvest time (1 tier2c), e.g. 'GTM Process & Automation Manager' [Remote - United States]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+    },
+    {
+      "name": "Aidoc",
+      "ats": "greenhouse",
+      "slug": "aidocmedical",
+      "priority": "low",
+      "enrolled_date": "2026-11-29",
+      "enrolled_via": "harvest_ats.py re-check of the board on its rejection record",
+      "needs_vertical_classification": true,
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (36 jobs, newest posting 2026-11-25) with 1 fit-titles at harvest time (1 tier2), e.g. 'Implementation Manager' [US]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+    },
+    {
+      "name": "Piedmont",
+      "ats": "icims",
+      "slug": "piedmont",
+      "priority": "low",
+      "enrolled_date": "2026-11-29",
+      "enrolled_via": "harvest_ats.py automated slug resolution",
+      "needs_vertical_classification": true,
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (1000 jobs; no posting dates read, so the frozen-board check did not run) with 1 fit-titles at harvest time (1 tier2c), e.g. 'Manager, EMR Applications - Pharmacy / Oncology' [US-GA-Atlanta]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
     }
   ]
 }

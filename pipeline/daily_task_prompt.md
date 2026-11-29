@@ -660,6 +660,11 @@ re-surface regularly too.)
 
 Dry-run by default; re-run with `--apply` to enroll.
 
+Pending entries Step 1d-2 queued as re-checks of rejected companies print as `-> <name> (re-check
+of the <date> <kind> rejection); probing first: <ats/slug>` and are counted in
+`rechecked_rejections`. Read them like any other line: an `[OK]` there enrolls a company the
+pipeline had turned away, and the old rejection is neutralized, not deleted (D66).
+
 **Run it Workday-inclusive by default. `--skip-workday` is an option now, not a standing
 recommendation (fixed 2026-09-03).** The hang the flag was invented for is gone: `assess()`
 enforces a **60s wall-clock cap per company across every probe, Workday included**
@@ -1313,6 +1318,17 @@ credential-backed path that is written but unverified and cannot run until a tok
    own pace.
 6. Note the harvested/capped counts in `run_[date].json → pipeline_notes`. Digest mention
    only if something notable enrolled — routine harvesting is housekeeping.
+7. **Re-checks of rejected companies (added 2026-11-29,
+   [D66](../DECISIONS.md#d66-a-rejected-company-that-came-back-was-never-looked-at-again)).**
+   `--apply` also queues up to 5 companies whose only status is "rejected" when a
+   review-flagged card names them again and their live rejection asks for a recheck and is 14+
+   days old. The script prints them under `RE-CHECKS`, with the deferred, too-recent, and
+   ambiguous-name ones below; the cards file carries them as `rechecks_queued`,
+   `rechecks_cap_deferred`, `rechecks_too_recent`, and `rechecks_ambiguous_name`. Copy those
+   four into `run_[date].json → step_1d_2_linkedin_harvest`. Step 1d's next `--from-pending`
+   probes them, the rejection's own board first, and its `--apply` writes the result over the
+   old rejection. Don't hand-add a rejected company to `pending`: without the `resurfaced`
+   block `harvest_ats.py` skips it as already known.
 
 **Do NOT** score, fetch JDs for, or tailor anything from this step, except the narrow
 blind-spot auto-trigger in step 3b, which does one verification WebSearch and stops at a

@@ -162,6 +162,7 @@ sys.path.insert(0, SCRIPT_DIR)
 
 import countries  # noqa: E402  (needs SCRIPT_DIR on the path first)
 import job_mail  # noqa: E402
+import rejections  # noqa: E402
 
 WATCHLIST = os.path.join(SCRIPT_DIR, "watchlist_companies.json")
 QUEUE = os.path.join(SCRIPT_DIR, "enrollment_candidates.json")
@@ -173,6 +174,15 @@ VALIDATE = os.path.join(SCRIPT_DIR, "validate_config.py")
 JOB_SENDERS = ("jobalerts-noreply@linkedin.com", "jobs-noreply@linkedin.com")
 MAX_NEW_PER_RUN = 30          # Step 1d-2 item 4; raised 15 -> 30 on 2026-09-17 (Aneesh's call)
 SOURCE_LABEL = "LinkedIn alert"
+# Re-checks of REJECTED companies a strong card names again (2026-11-29; see
+# resurface_picks). Their own cap, outside MAX_NEW_PER_RUN: each one is a full
+# harvest_ats.py walk with its record's board probed first, up to the 60s
+# per-company clock, so five add at most five minutes to the next run's Step 1d.
+MAX_RESURFACED_PER_RUN = 5
+# A rejection newer than this is not re-checked yet. Every re-check rewrites the
+# record with the day's date, so this is also what stops a role that alerts every
+# day from re-probing its company every day.
+RESURFACE_MIN_DAYS = 14
 
 TIER_LABELS = {
     "tier1_true_match": "tier1",
@@ -959,6 +969,10 @@ def harvest(records: list[dict], grader: Grader, today: dt.date, run_meta: dict,
     ordered_unknown = flagged + rest
     queued, deferred = ordered_unknown[:MAX_NEW_PER_RUN], ordered_unknown[MAX_NEW_PER_RUN:]
 
+    resurf, resurf_recent, resurf_ambiguous = resurface_picks(companies, grader, today)
+    resurf_queued, resurf_deferred = (resurf[:MAX_RESURFACED_PER_RUN],
+                                      resurf[MAX_RESURFACED_PER_RUN:])
+
     pending_entries = []
     for e in queued:
         best = e["cards"][0]
@@ -979,12 +993,10 @@ def harvest(records: list[dict], grader: Grader, today: dt.date, run_meta: dict,
         }
         if best["manual_review"]:
             entry["manual_review"] = True
-            entry["manual_review_why"] = (
-                f"{best['title']} [{best['location']}] -- "
-                f"{best['title_tier'] if best['title_tier'] != 'none' else 'loose:' + str(best['loose_tier'])}"
-                f" title, {LOCATION_DISPLAY.get(best['location_verdict'], best['location_verdict'])}; "
-                f"LinkedIn job {best['job_id']}")
+            entry["manual_review_why"] = review_why(best)
         pending_entries.append(entry)
+    for e, best, rec in resurf_queued:
+        pending_entries.append(resurface_entry(e, best, rec, today))
 
     graded_sorted = sorted(graded, key=sort_key)
     blind_spot = [g for g in graded_sorted if g["blind_spot"] and
@@ -1024,6 +1036,11 @@ def harvest(records: list[dict], grader: Grader, today: dt.date, run_meta: dict,
         "newly_queued": len(queued),
         "cap_deferred": len(deferred),
         "cap_deferred_names": [e["name"] for e in deferred],
+        # Rejected companies a strong card named again (2026-11-29).
+        "rechecks_queued": [_resurf_label(rec) for _, _, rec in resurf_queued],
+        "rechecks_cap_deferred": [_resurf_label(rec) for _, _, rec in resurf_deferred],
+        "rechecks_too_recent": resurf_recent,
+        "rechecks_ambiguous_name": resurf_ambiguous,
         "manual_review_flagged": [f"{c['company']} - {c['title']} [{c['location']}]"
                                   for c in graded_sorted if c["manual_review"]],
         "blind_spot_qualifying": [f"{c['company']} - {c['title']} [{c['location']}]"
@@ -1043,6 +1060,106 @@ def harvest(records: list[dict], grader: Grader, today: dt.date, run_meta: dict,
         "check_summary": check["summary"],
         "check_lines": [digest_line(c, review_tag=False) for c in check["shown"]],
         "check_html_lines": [digest_html_line(c, review_tag=False) for c in check["shown"]],
+    }
+
+
+def review_why(card: dict) -> str:
+    """The manual_review_why line for a card, in the shape Step 1d's digest reads."""
+    tier = (card["title_tier"] if card["title_tier"] != "none"
+            else "loose:" + str(card["loose_tier"]))
+    return (f"{card['title']} [{card['location']}] -- {tier} title, "
+            f"{LOCATION_DISPLAY.get(card['location_verdict'], card['location_verdict'])}; "
+            f"LinkedIn job {card['job_id']}")
+
+
+def _days_since(iso, today: dt.date):
+    try:
+        return (today - dt.date.fromisoformat(str(iso)[:10])).days
+    except ValueError:
+        return None
+
+
+def _resurf_label(rec: dict) -> str:
+    return f"{rec.get('name')} ({rejections.kind(rec)}, rejected {rec.get('rejected_date')})"
+
+
+def resurface_picks(companies: dict, grader, today: dt.date):
+    """Rejected companies a strong card names again, best re-check first.
+
+    Added 2026-11-29. Every rejection harvest_ats.py writes short of a verdict on
+    the company carries recheck_if_resurfaced=true, and nothing acted on it: this
+    script queued only companies with no status at all, so a rejected company
+    that came back on an alert with a strong role was never looked at again, and
+    the weekly page filed the role as "no ATS board". A dry run of one week's 30
+    such roles found four live boards with fit titles among them.
+
+    A company qualifies when its only status is "rejected" (a watchlist,
+    manual-block, pending, or enrolled hit means something else already covers
+    it), one of its cards carries manual_review, and its live rejection (the
+    newest one not superseded by an enrollment) asks for a re-check and is at
+    least RESURFACE_MIN_DAYS old. When the card's name matches rejections under
+    more than one name, the one whose name normalizes to the card's wins; with
+    none, the company is skipped and listed rather than guessed at.
+
+    Returns (picks, too_recent, ambiguous): picks as (company entry, best card,
+    rejection) ordered by rejections.RECHECK_ORDER, then card strength, then the
+    oldest rejection first. The caller applies MAX_RESURFACED_PER_RUN.
+    """
+    picks, too_recent, ambiguous = [], [], []
+    for e in companies.values():
+        if set(e["status"]) != {"rejected"}:
+            continue
+        best = next((c for c in e["cards"] if c.get("manual_review")), None)
+        if best is None:
+            continue
+        recs = [x for where, x in grader.lookup(e["name"], grader.wl, grader.enrollment)
+                if where == "rejected"]
+        if len({str(r.get("name", "")).lower() for r in recs}) > 1:
+            recs = [r for r in recs if grader.norm(r.get("name")) == grader.norm(e["name"])]
+            if not recs:
+                ambiguous.append(e["name"])
+                continue
+        rec = rejections.live(recs)
+        if not rec or not rec.get("recheck_if_resurfaced"):
+            continue
+        age = _days_since(rec.get("rejected_date"), today)
+        if age is not None and age < RESURFACE_MIN_DAYS:
+            too_recent.append(_resurf_label(rec))
+            continue
+        picks.append((e, best, rec))
+    picks.sort(key=lambda t: (rejections.recheck_rank(t[2]), sort_key(t[1]),
+                              str(t[2].get("rejected_date") or "")))
+    return picks, too_recent, ambiguous
+
+
+def resurface_entry(company: dict, card: dict, rec: dict, today: dt.date) -> dict:
+    """The pending entry that asks harvest_ats.py --from-pending for a re-check.
+
+    It carries the REJECTION's name, not the card's, so the re-probe's record
+    replaces the old one (with_provenance() supersedes on the exact name), and
+    the rejection's own source and first_seen, so the company's discovery stays
+    credited to the channel that found it. `resurfaced` is what lets the entry
+    past harvest_ats.py's already-known skip.
+    """
+    k = rejections.kind(rec)
+    return {
+        "name": rec["name"], "ats": None, "slug": None,
+        "source": rec.get("source") or SOURCE_LABEL,
+        "first_seen": rec.get("first_seen") or today.isoformat(),
+        "why": (f"LinkedIn alert {card.get('alert_date') or today.isoformat()}: "
+                f"{card['title']} [{card['location']}] "
+                f"(graded {card['title_tier']} / {card['location_verdict']}; "
+                f"linkedin job {card['job_id']}); re-check of the "
+                f"{rec.get('rejected_date')} {k} rejection"),
+        "needs_ats_resolution": True,
+        "resurfaced": {"date": today.isoformat(), "kind": k,
+                       "rejected_date": rec.get("rejected_date"),
+                       "card_company": company["name"]},
+        "card_title": card["title"],
+        "card_job_id": card["job_id"],
+        "card_url": card.get("url"),
+        "manual_review": True,
+        "manual_review_why": review_why(card),
     }
 
 
@@ -1229,6 +1346,17 @@ def main() -> int:
         print(f"(every card as graded: {txt_path})")
     print("\nUNKNOWN companies (queue order):",
           ", ".join(result["unknown_companies"]) or "none")
+    print("RE-CHECKS (rejected companies a strong card named again):",
+          "; ".join(c["rechecks_queued"]) or "none")
+    if c["rechecks_cap_deferred"]:
+        print(f"  over the {MAX_RESURFACED_PER_RUN}-a-run cap, left for a later alert:",
+              "; ".join(c["rechecks_cap_deferred"]))
+    if c["rechecks_too_recent"]:
+        print(f"  rejected under {RESURFACE_MIN_DAYS} days ago, not re-checked yet:",
+              "; ".join(c["rechecks_too_recent"]))
+    if c["rechecks_ambiguous_name"]:
+        print("  card name matches more than one rejected company, not re-checked:",
+              "; ".join(c["rechecks_ambiguous_name"]))
     if c["aggregators_dropped"]:
         print("aggregators dropped:", ", ".join(c["aggregators_dropped"]))
     if c["aggregator_roles_flagged"]:
@@ -1241,7 +1369,8 @@ def main() -> int:
     print(f"\nwrote {json_path}\nwrote {txt_path}\nwrote {html_path}")
 
     if not args.apply:
-        print("dry run; re-run with --apply to append the UNKNOWN companies to pending")
+        print("dry run; re-run with --apply to append the UNKNOWN companies and the "
+              "re-checks to pending")
         return 0
     added = write_pending(result["pending_entries"])
     print(f"appended {added} to enrollment_candidates.json -> pending")

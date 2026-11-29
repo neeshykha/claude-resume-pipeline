@@ -859,6 +859,17 @@ the incident that set it.
   alone isn't one. Pinpoint, Rippling, JazzHR, Gem, iCIMS, and SuccessFactors boards show no
   usable posting date and enroll as before. Cases live in `test_harvest_freshness.py`.
   [D33](DECISIONS.md#d33-frozen-boards-passed-for-live-ones)
+- **A rejected company a strong LinkedIn card names again gets re-checked (2026-11-29).**
+  `harvest_linkedin.py` queues it back into `pending` with a `resurfaced` block when its live
+  rejection asks for a recheck and is at least `RESURFACE_MIN_DAYS` (14) old, at most
+  `MAX_RESURFACED_PER_RUN` (5) a run outside the 30. Only those entries get past
+  `harvest_ats.py`'s already-known skip. Every run probes the rejection's own board first
+  (`rejections.recorded_boards`): taken with fit titles, held without; a collision board is
+  taken only when the card's role is on it. The collision and freshness checks run as for any
+  name. `--board ATS/SLUG` with one `--names` takes a board read by hand. What a rejection
+  says lives in `pipeline/rejections.py`, and the weekly page reads it, so a rejection reads
+  "no ATS board" only when none was found. Cases live in `test_harvest_resurface.py`.
+  [D66](DECISIONS.md#d66-a-rejected-company-that-came-back-was-never-looked-at-again)
 - **`poll_ats.py` location matching is boundary-based.** `_boundary_pattern()` matches each list
   at non-alphanumeric boundaries using lookarounds rather than `\b`, so a period counts as a
   separator on both sides. `LOCATION_LOOKALIKES` blanks out "New Mexico" before the exclusion

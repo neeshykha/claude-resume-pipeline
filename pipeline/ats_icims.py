@@ -102,6 +102,14 @@ board (a staffing/defense contractor, going by these four names) blowing the
 whole per-company harvest budget is exactly the failure SmartRecruiters's cap
 was set to avoid. At 50/page this reads 10 of Peraton's 31 pages before
 capping -- enough to demonstrate real multi-page pagination live, cheaply.
+
+RAISED TO 1000 on 2026-11-29 (Aneesh's call, D66), Workday's cap. A LinkedIn
+card's role at a large regional employer sat on page 12 of its 36-page board
+(1,757 postings), past the 500 cap, so the harvest read the company's own board,
+missed the role, and filed it as a probable name collision. Reading all 36 pages
+took 13s, well inside the 60s per-company budget; 1000 reaches page 20, so a
+role on pages 21-36 of a board that size is still out of reach. That was the
+trade he picked over 2000.
 """
 import html
 import re
@@ -121,7 +129,7 @@ ICIMS_HOST_TMPL = ("https://careers-{slug}.icims.com/jobs/search"
                     "?pr={page}&in_iframe=1&searchRelation=keyword_all")
 
 ICIMS_PAGE_SIZE = 50
-ICIMS_MAX_POSTINGS = 500
+ICIMS_MAX_POSTINGS = 1000
 
 
 def icims_search_url(tenant: str, page: int = 0, template: str | None = None) -> str:

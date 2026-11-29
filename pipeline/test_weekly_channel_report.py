@@ -73,7 +73,7 @@ def lcard(jid, company, title, tier="tier2", loc="us-national", **kw):
 
 
 def unpollable(name, jid, title, **kw):
-    e = {"name": name, "card_job_id": jid, "card_title": title,
+    e = {"name": name, "unpollable": True, "card_job_id": jid, "card_title": title,
          "card_url": f"https://www.linkedin.com/jobs/view/{jid}/", "rejected_date": "2026-10-09",
          "first_seen": "2026-10-08", "manual_review_why": f"{title} -- LinkedIn card role"}
     e.update(kw)
@@ -131,6 +131,68 @@ class PageLeads(unittest.TestCase):
         self.assertNotIn("LinkedIn alerts", text, "LinkedIn did enroll one")
         self.assertIn("No applications were tailored", text)
         self.assertEqual(w.page_flags(None, attribution, []), [])
+
+
+class RejectionNotes(unittest.TestCase):
+    """2026-11-29: a rejected company's lead says what the rejection was. Every one used to
+    read "the company has no ATS board the poller can read", which a dry run of one week's
+    30 found true of almost none: most were no-fit, frozen, collision, or rate-limited."""
+
+    QUEUE = {
+        "rejected": [
+            {"name": "Brevik", "ats": "ashby", "slug": "brevik", "rejected_date": "2026-10-12",
+             "reason": "Board resolves and is live (40 jobs) but ZERO qualifying fit-titles",
+             "recheck_if_resurfaced": True},
+            {"name": "Ostravik", "ats": None, "slug": None, "rejected_date": "2026-11-20",
+             "throttled": True, "recheck_if_resurfaced": True,
+             "reason": "UNRESOLVED ON RATE LIMIT, not on evidence."},
+            {"name": "Quillon", "ats": "lever", "slug": "quillon", "rejected_date": "2026-08-21",
+             "superseded_by_enrollment": "2026-11-30", "recheck_if_resurfaced": False,
+             "reason": "SUPERSEDED 2026-11-30: re-probed and ENROLLED"},
+            {"name": "Marrowby", "ats": None, "slug": None, "rejected_date": "2026-11-02",
+             "collision_board": "icims/marrowby", "collision_suspected": True, "unpollable": True,
+             "recheck_if_resurfaced": True, "reason": "PROBABLE NAME COLLISION."},
+            {"name": "Corvane", "ats": "ashby", "slug": "corvane", "rejected_date": "2026-11-02",
+             "frozen_board": True, "newest_posting": "2026-09-16", "recheck_if_resurfaced": True,
+             "reason": "BOARD LOOKS FROZEN, not enrolled."},
+        ],
+        "pending": [{"name": "Marrowby", "resurfaced": {"date": "2026-11-29"}}],
+    }
+
+    def test_enrolled_company_with_an_old_rejection_is_watched_not_unreachable(self):
+        c = card("Quillon", "Head of Support")
+        c["company_status"] = ["watchlist", "enrolled", "rejected"]
+        self.assertEqual(w.classify_card(c, index()), "pollable_not_picked")
+
+    def test_each_note_says_what_the_rejection_was(self):
+        explain = w.rejection_explainer(self.QUEUE)
+        kind, text = explain("Brevik")
+        self.assertEqual(kind, "no_fit")
+        self.assertIn("ashby/brevik had no fit titles", text.replace("(", "").replace(")", ""))
+        self.assertEqual(explain("Ostravik")[0], "throttled")
+        self.assertIn("rate-limited", explain("Ostravik")[1])
+        self.assertIn("enrolled 2026-11-30", explain("Quillon")[1])
+        self.assertIn("icims/marrowby", explain("Marrowby")[1])
+        self.assertTrue(explain("Marrowby")[1].endswith("a re-check is queued for the next run"))
+        self.assertIn("newest posting 2026-09-16", explain("Corvane, Inc.")[1])
+        self.assertEqual(explain("Velquist"), (None, "no harvest record found for this company"))
+        for name in ("Brevik", "Ostravik", "Quillon", "Marrowby", "Corvane"):
+            self.assertNotIn("no ATS board", explain(name)[1], name)
+
+    def test_unreachable_leads_carry_the_explainer_note(self):
+        buckets = {"unpollable": [lcard("2000101", "Brevik", "Head of Support", tier="tier1")]}
+        leads, _ = w.build_leads(buckets, [], index(), explain=w.rejection_explainer(self.QUEUE))
+        self.assertIn("no fit titles", leads[0]["note"])
+        bare, _ = w.build_leads(buckets, [], index())
+        self.assertEqual(bare[0]["note"], "turned away at harvest")
+
+    def test_health_line_breaks_the_bucket_down(self):
+        from collections import Counter
+        cards = [lcard(str(i), "Brevik", "Head of Support") for i in range(3)]
+        stats = {"raw": 3, "files": 1, "unique": 3, "strong": 3, "buckets": {"unpollable": cards},
+                 "rejection_kinds": Counter({"throttled": 2, "no_fit": 1})}
+        lines = w.health_sections(None, ({}, 0, 0, 0), stats, "")[0]["lines"]
+        self.assertIn("Company turned away at harvest: 3 (100%): 2 rate-limited, 1 no fit titles", lines)
 
 
 class PageWrite(unittest.TestCase):

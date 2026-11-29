@@ -67,6 +67,7 @@ import countries  # noqa: E402  (needs SCRIPT_DIR on the path first)
 import ats_icims  # noqa: E402  (leaf module: parser + URL builder shared with poll_ats.py)
 import ats_gem  # noqa: E402  (leaf module, same reasoning as countries.py)
 import ats_successfactors  # noqa: E402  (shared parser; see its module docstring)
+import rejections  # noqa: E402  (leaf module: what a rejection record says)
 
 WATCHLIST = os.path.join(SCRIPT_DIR, "watchlist_companies.json")
 QUEUE = os.path.join(SCRIPT_DIR, "enrollment_candidates.json")
@@ -2003,6 +2004,13 @@ def board_has_title(titles, card_title) -> bool:
     return False
 
 
+def _on_record(res) -> str:
+    """Progress-line tag for a board that came off the rejection record."""
+    trust = res.get("recorded_board")
+    return {"given": " [--board]", "own": " [board on record]",
+            "suspect": " [collision board on record, carries the card's role]"}.get(trust, "")
+
+
 def _throttle_summary(pairs) -> str:
     """'workable x14, workday x1' -- which services refused, and how often."""
     counts = {}
@@ -2124,11 +2132,16 @@ def probe_adp(cid: str, budget=None, get=None):
 
 
 def assess(name, matcher, hard_excluded, known_pairs, skip_workday=False,
-           skip_comeet=False, budget_seconds=PER_COMPANY_BUDGET):
+           skip_comeet=False, budget_seconds=PER_COMPANY_BUDGET, recorded=(),
+           card_title=None):
     """Resolve a company to (ats, slug, strong_hits, total_jobs) or a reason.
 
     skip_workday=True stops before the Workday tenant walk; skip_comeet=True
     stops before the Comeet careers-page walk. See main().
+
+    recorded is [(ats, slug, trust)] probed before the name walk (2026-11-29;
+    see the RECORDED BOARDS block). card_title is the LinkedIn card's role, which
+    is what lets a "suspect" board on record be taken.
 
     budget_seconds caps the WALL CLOCK for this one company across every probe
     (see the Budget class). On a trip this returns a `timed_out` result rather
@@ -2202,6 +2215,67 @@ def assess(name, matcher, hard_excluded, known_pairs, skip_workday=False,
         _words = _words[:-1]
     full_forms = {"".join(_words), "-".join(_words)}
     nofit_hit = None
+
+    # RECORDED BOARDS FIRST (2026-11-29). A re-check of a rejected company used
+    # to start from the name alone, so a board its record already names was
+    # reached only if a slug variant happened to rebuild it. Two of the week's
+    # resurfacing companies had their own board on record, carrying the LinkedIn
+    # card's exact role, under a slug that slug_variants() never produces for the
+    # bare name (a "<brand>medical" or "<brand>usa" form). So the record's boards
+    # are probed before the walk, and the walk skips them afterwards.
+    #   "given"   --board, a board a person read: taken as the answer outright.
+    #   "own"     the board the rejection says the company has: taken when it
+    #             carries fit titles, otherwise HELD like a reduced-form no-fit
+    #             answer while the walk goes on, because a no-fit board on
+    #             record may itself have been another company's (the legal-
+    #             suffix case above wrote exactly that kind of record).
+    #   "suspect" a collision board, which by the record's own account looked
+    #             like a different company's. Taken only when the card's role is
+    #             on it. Any other answer leaves it to the walk, which reaches it
+    #             under its usual rules if a name variant produces it: this block
+    #             must never be stricter than the walk about a board the walk
+    #             would have found anyway (a collision board that has since
+    #             grown fit titles is enrolled by the walk, as before).
+    probed = set()
+    for r_ats, r_slug, trust in recorded or ():
+        if (r_ats not in CHEAP_ATSES or (r_ats, r_slug) in known_pairs
+                or (r_ats, r_slug) in probed):
+            continue
+        if budget is not None and budget.expired():
+            return nofit_hit or timed_out("recorded-board re-probe")
+        jobs = probe(r_ats, r_slug, budget)
+        if trust == "suspect":
+            if (jobs is not None and jobs is not THROTTLED and jobs and card_title
+                    and board_has_title([t for t, _ in jobs], card_title)):
+                return _note({"ats": r_ats, "slug": r_slug, "total": len(jobs),
+                              "strong": _score_board(jobs, matcher, hard_excluded),
+                              "titles": [t for t, _ in jobs],
+                              "newest_posting": getattr(jobs, "newest", None),
+                              "recorded_board": trust})
+            continue
+        probed.add((r_ats, r_slug))
+        if jobs is THROTTLED:
+            throttled.append((r_ats, r_slug))
+            continue
+        if jobs is None:
+            continue
+        if not jobs:
+            confirmed = _confirm_empty(r_ats, r_slug, budget)
+            if confirmed is THROTTLED:
+                throttled.append((r_ats, r_slug))
+            elif confirmed:
+                empty_hits.append((r_ats, r_slug))
+            continue
+        res = {"ats": r_ats, "slug": r_slug, "total": len(jobs),
+               "strong": _score_board(jobs, matcher, hard_excluded),
+               "titles": [t for t, _ in jobs],
+               "newest_posting": getattr(jobs, "newest", None),
+               "recorded_board": trust}
+        if trust == "given" or res["strong"]:
+            return _note(res)
+        if nofit_hit is None:
+            nofit_hit = res
+
     for variant_i, slug in enumerate(slug_variants(name)):
         if budget is not None and budget.expired():
             # A held no-fit board is a real finding; return it rather than
@@ -2215,6 +2289,7 @@ def assess(name, matcher, hard_excluded, known_pairs, skip_workday=False,
         # likely to answer for the wrong company, and letting a genuine
         # Greenhouse or Ashby board answer first removes that chance entirely.
         todo = [a for a in CHEAP_ATSES if (a, slug) not in known_pairs
+                and (a, slug) not in probed
                 and not (a == "workable" and variant_i >= WORKABLE_MAX_VARIANTS)]
         if not todo:
             continue
@@ -2406,6 +2481,11 @@ def main():
                          f"(default {PER_COMPANY_BUDGET:g}s). 0 disables the cap and "
                          f"restores the pre-2026-09-03 unbounded behaviour -- only "
                          f"sensible on a one-name run you are watching.")
+    ap.add_argument("--board", metavar="ATS/SLUG",
+                    help="With exactly one --names: probe this board first and take it "
+                         "as the company's (e.g. greenhouse/<slug> read off the posting's "
+                         "own apply link). For a board the name walk can't derive. The "
+                         "freshness and provenance rules still apply.")
     args = ap.parse_args()
 
     if args.names_file:
@@ -2415,6 +2495,19 @@ def main():
             print("--names-file must contain a JSON list of names", file=sys.stderr)
             return 2
         args.names = list(args.names) + [str(n) for n in loaded]
+
+    given = []
+    if args.board:
+        g_ats, _, g_slug = args.board.partition("/")
+        if len(args.names) != 1 or args.from_pending:
+            print("--board goes with exactly one --names and no --from-pending",
+                  file=sys.stderr)
+            return 2
+        if g_ats not in CHEAP_ATSES or not g_slug:
+            print(f"--board must be ATS/SLUG with ATS one of {', '.join(CHEAP_ATSES)}",
+                  file=sys.stderr)
+            return 2
+        given = [(g_ats, g_slug, "given")]
 
     sys.path.insert(0, SCRIPT_DIR)
     import poll_ats as P
@@ -2514,6 +2607,11 @@ def main():
         for field in PROVENANCE_FIELDS:
             if origin.get(field):
                 entry[field] = origin[field]
+        # A re-check a resurfacing LinkedIn card asked for (2026-11-29) says so
+        # on whatever record it produces, so a reader can tell it from the
+        # company's first harvest.
+        if (origin.get("resurfaced") or {}).get("date"):
+            entry["resurfaced_recheck"] = origin["resurfaced"]["date"]
 
         stale = [r for r in q.setdefault(bucket, [])
                  if str(r.get("name", "")).lower() == key]
@@ -2656,10 +2754,23 @@ def main():
     enrollable, no_board, no_fit, empty_board, skipped = [], [], [], [], []
     timed_out, aggregator_blocked, collision = [], [], []
     throttled_unresolved, frozen = [], []
+    rechecked, resurface_dropped = [], []
     run_started = time.monotonic()
     total_targets = len(targets)
     for idx, name in enumerate(targets, 1):
-        if name.lower() in known_names and not args.names:
+        origin = pending_by_name.get(name.lower(), {})
+        # A RESURFACED REJECTION (2026-11-29). harvest_linkedin.py queues a
+        # rejected company again when a strong card names it and its live
+        # rejection says recheck_if_resurfaced. Such an entry is in known_names by
+        # construction (that is what the rejection is), so it is let past the
+        # already-known skip, unless the company got enrolled in the meantime.
+        resurfaced = bool(origin.get("resurfaced")) and args.from_pending
+        if resurfaced and name.lower() in polled_names:
+            resurface_dropped.append(name)
+            print(f"  [{idx}/{total_targets}] -> {name:24s} queued for a re-check but "
+                  f"already enrolled; dropped from pending", flush=True)
+            continue
+        if name.lower() in known_names and not args.names and not resurfaced:
             skipped.append(name)
             print(f"  [{idx}/{total_targets}] -> {name:24s} already known, skipped",
                   flush=True)
@@ -2671,12 +2782,27 @@ def main():
                   f"aggregator (matched {blocked_by!r} in the blocklist); not probed",
                   flush=True)
             continue
-        print(f"  [{idx}/{total_targets}] -> {name}", flush=True)
+        # The company's live rejection names the boards to try before the walk:
+        # its own board, or the board its name collided with. Exact name only,
+        # the same key with_provenance() supersedes on.
+        live_rec = rejections.live([r for r in q.get("rejected", [])
+                                    if str(r.get("name", "")).lower() == name.lower()])
+        recorded = given + rejections.recorded_boards(live_rec)
+        if live_rec:
+            rechecked.append(name)
+        print(f"  [{idx}/{total_targets}] -> {name}"
+              + (f"  (re-check of the {live_rec.get('rejected_date')} "
+                 f"{rejections.kind(live_rec)} rejection)" if live_rec else "")
+              + (f"; probing first: "
+                 f"{', '.join(a + '/' + s for a, s, _ in recorded)}" if recorded else ""),
+              flush=True)
         t0 = time.monotonic()
         res = assess(name, matcher, P.title_hard_excluded, known_pairs,
                      skip_workday=args.skip_workday,
                      skip_comeet=args.skip_comeet,
-                     budget_seconds=args.budget_seconds)
+                     budget_seconds=args.budget_seconds,
+                     recorded=recorded,
+                     card_title=card_title_of(origin) or (live_rec or {}).get("card_title"))
         took = f"{time.monotonic() - t0:5.1f}s"
         if res is not None and res.get("timed_out"):
             timed_out.append((name, res))
@@ -2714,7 +2840,7 @@ def main():
                 continue
             no_fit.append((name, res))
             print(f"  [..] {name:24s} {took} {res['ats']}/{res['slug']:20s} "
-                  f"{res['total']:>4} jobs, 0 US fit-titles", flush=True)
+                  f"{res['total']:>4} jobs, 0 US fit-titles{_on_record(res)}", flush=True)
             continue
         # Frozen-board check (added 2026-10-11; see FROZEN_BOARD_DAYS). Runs only
         # on a board that would otherwise be enrolled, and under --names too:
@@ -2732,7 +2858,7 @@ def main():
         enrollable.append((name, res))
         print(f"  [OK] {name:24s} {took} {res['ats']}/{res['slug']:20s} "
               f"{res['total']:>4} jobs, {len(res['strong'])} fit-titles "
-              f"({tier_breakdown(res['strong'])})", flush=True)
+              f"({tier_breakdown(res['strong'])}){_on_record(res)}", flush=True)
         for t, l, tier in res["strong"][:3]:
             # tier2c_tooling_systems and tier2_strong_overlap both truncate to
             # "tier2" at 5 chars, so label from the full tier name instead.
@@ -2750,7 +2876,11 @@ def main():
           f"collision={len(collision)} frozen={len(frozen)} "
           f"already_known_skipped={len(skipped)} "
           f"aggregator_blocked={len(aggregator_blocked)} "
+          f"rechecked_rejections={len(rechecked)} "
           f"[{time.monotonic() - run_started:.0f}s total]", flush=True)
+    if resurface_dropped:
+        print("RE-CHECKS DROPPED (enrolled since they were queued): "
+              + ", ".join(resurface_dropped), flush=True)
     if timed_out:
         print("TIMED OUT (unresolved, safe to re-run individually): "
               + ", ".join(n for n, _ in timed_out), flush=True)
@@ -2827,6 +2957,10 @@ def main():
                 "harvest_ats.py Comeet careers-page resolution "
                 f"(credentials scraped from {res.get('comeet_careers_url')})"
                 if res["ats"] == "comeet"
+                else "harvest_ats.py --board (a board read by hand)"
+                if res.get("recorded_board") == "given"
+                else "harvest_ats.py re-check of the board on its rejection record"
+                if res.get("recorded_board")
                 else "harvest_ats.py automated slug resolution"),
             # This layer CANNOT assign a vertical bonus. score_bonus/bonus_reason
             # are hand-curated on purpose (a keyword pass was ~40% wrong in both
@@ -3108,7 +3242,8 @@ def main():
                | {n.lower() for n, _ in timed_out}
                | {n.lower() for n, _ in throttled_unresolved}
                | {n.lower() for n, _ in frozen}
-               | {n.lower() for n, _, _ in collision})
+               | {n.lower() for n, _, _ in collision}
+               | {n.lower() for n in resurface_dropped})
     q["pending"] = [e for e in q.get("pending", [])
                     if str(e.get("name", "")).lower() not in handled]
 

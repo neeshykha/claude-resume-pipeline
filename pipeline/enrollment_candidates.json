@@ -5581,6 +5581,48 @@
       "slug": "phil",
       "enrolled_date": "2026-11-29",
       "via": "harvest_ats.py"
+    },
+    {
+      "name": "monday.com",
+      "ats": "ashby",
+      "slug": "monday.com",
+      "enrolled_date": "2026-11-29",
+      "via": "harvest_ats.py"
+    },
+    {
+      "name": "Vesta",
+      "ats": "ashby",
+      "slug": "vesta",
+      "enrolled_date": "2026-11-29",
+      "via": "harvest_ats.py"
+    },
+    {
+      "name": "Ethena",
+      "ats": "lever",
+      "slug": "ethena",
+      "enrolled_date": "2026-11-29",
+      "via": "harvest_ats.py"
+    },
+    {
+      "name": "ShipBob",
+      "ats": "greenhouse",
+      "slug": "shipbobinc",
+      "enrolled_date": "2026-11-29",
+      "via": "harvest_ats.py"
+    },
+    {
+      "name": "Aidoc",
+      "ats": "greenhouse",
+      "slug": "aidocmedical",
+      "enrolled_date": "2026-11-29",
+      "via": "harvest_ats.py"
+    },
+    {
+      "name": "Piedmont",
+      "ats": "icims",
+      "slug": "piedmont",
+      "enrolled_date": "2026-11-29",
+      "via": "harvest_ats.py"
     }
   ],
   "rejected": [
@@ -5751,8 +5793,10 @@
       "ats": "greenhouse",
       "slug": "shipbobinc",
       "rejected_date": "2026-07-28",
-      "reason": "Tier-1 Manager-Title Sweep hit (Operations Support Manager). Board live (65 jobs) but the open roles are all physical warehouse/fulfillment operations (Area Manager Fulfillment, Warehouse Support Specialist) -- a different job function, not software CS/TAM/support ops.",
-      "recheck_if_resurfaced": true
+      "reason": "SUPERSEDED 2026-11-29: re-probed and ENROLLED on the watchlist (greenhouse/shipbobinc, 58 jobs, 1 fit-titles). Kept as the record of the original rejection, not as a live verdict. Original reason: Tier-1 Manager-Title Sweep hit (Operations Support Manager). Board live (65 jobs) but the open roles are all physical warehouse/fulfillment operations (Area Manager Fulfillment, Warehouse Support Specialist) -- a different job function, not software CS/TAM/support ops.",
+      "recheck_if_resurfaced": false,
+      "unpollable": false,
+      "superseded_by_enrollment": "2026-11-29"
     },
     {
       "name": "Atlassian",
@@ -6789,8 +6833,10 @@
       "ats": "lever",
       "slug": "ethena",
       "rejected_date": "2026-08-21",
-      "reason": "Board resolves and is live (6 jobs) but ZERO qualifying fit-titles at harvest time: no tier1/tier2/tier2c anywhere US-reachable, and no tier3 in Atlanta or remote-US. Rejected on fit-space, not pollability -- recheck if the company resurfaces. NOTE: a tier3 role outside Atlanta/remote-US does NOT qualify, so this company may still have a Boston or SF CSM open; that is intended.",
-      "recheck_if_resurfaced": true
+      "reason": "SUPERSEDED 2026-11-29: re-probed and ENROLLED on the watchlist (lever/ethena, 8 jobs, 2 fit-titles). Kept as the record of the original rejection, not as a live verdict. Original reason: Board resolves and is live (6 jobs) but ZERO qualifying fit-titles at harvest time: no tier1/tier2/tier2c anywhere US-reachable, and no tier3 in Atlanta or remote-US. Rejected on fit-space, not pollability -- recheck if the company resurfaces. NOTE: a tier3 role outside Atlanta/remote-US does NOT qualify, so this company may still have a Boston or SF CSM open; that is intended.",
+      "recheck_if_resurfaced": false,
+      "unpollable": false,
+      "superseded_by_enrollment": "2026-11-29"
     },
     {
       "name": "Nylas",
@@ -11190,8 +11236,10 @@
       "ats": "greenhouse",
       "slug": "aidocmedical",
       "rejected_date": "2026-09-11",
-      "reason": "Board resolves and is live (32 jobs) but ZERO qualifying fit-titles at harvest time: no tier1/tier2/tier2c anywhere US-reachable, and no tier3 in Atlanta or remote-US. Rejected on fit-space, not pollability -- recheck if the company resurfaces. NOTE: a tier3 role outside Atlanta/remote-US does NOT qualify, so this company may still have a Boston or SF CSM open; that is intended. Board found by the 2026-09-11 careers-page sweep (horizon-builds run 03, Milestone 5): the company's own careers page (https://www.aidoc.com/about/careers/) links it; the name-variant harvest never derived it. Supersedes the 2026-09-01 rejection, which was tagged unpollable=true and read: No board resolved from deterministic name-variant slugs across Greenhouse/Ashby/Lever/Workable. May still be pollable under a non-obvious slug or on Workday: worth one manual site:myworkdayjobs.com search if the company matters.",
-      "recheck_if_resurfaced": true
+      "reason": "SUPERSEDED 2026-11-29: re-probed and ENROLLED on the watchlist (greenhouse/aidocmedical, 36 jobs, 1 fit-titles). Kept as the record of the original rejection, not as a live verdict. Original reason: Board resolves and is live (32 jobs) but ZERO qualifying fit-titles at harvest time: no tier1/tier2/tier2c anywhere US-reachable, and no tier3 in Atlanta or remote-US. Rejected on fit-space, not pollability -- recheck if the company resurfaces. NOTE: a tier3 role outside Atlanta/remote-US does NOT qualify, so this company may still have a Boston or SF CSM open; that is intended. Board found by the...",
+      "recheck_if_resurfaced": false,
+      "unpollable": false,
+      "superseded_by_enrollment": "2026-11-29"
     },
     {
       "name": "Crunchtime",
@@ -21065,10 +21113,12 @@
       "ats": "ashby",
       "slug": "monday.com",
       "rejected_date": "2026-10-12",
-      "reason": "Board resolves and is live (104 jobs) but ZERO qualifying fit-titles at harvest time: no tier1/tier2/tier2c anywhere US-reachable, and no tier3 in Atlanta or remote-US. Rejected on fit-space, not pollability -- recheck if the company resurfaces. NOTE: a tier3 role outside Atlanta/remote-US does NOT qualify, so this company may still have a Boston or SF CSM open; that is intended. 4 probe(s) were rate-limited (HTTP 429) and never answered (workable x4), so a board at one of those addresses was not ruled out.",
-      "recheck_if_resurfaced": true,
+      "reason": "SUPERSEDED 2026-11-29: re-probed and ENROLLED on the watchlist (ashby/monday.com, 128 jobs, 9 fit-titles). Kept as the record of the original rejection, not as a live verdict. Original reason: Board resolves and is live (104 jobs) but ZERO qualifying fit-titles at harvest time: no tier1/tier2/tier2c anywhere US-reachable, and no tier3 in Atlanta or remote-US. Rejected on fit-space, not pollability -- recheck if the company resurfaces. NOTE: a tier3 role outside Atlanta/remote-US does NOT qualify, so this company may still have a Boston or SF CSM open; that is intended. 4 probe(s) were r...",
+      "recheck_if_resurfaced": false,
       "source": "LinkedIn alert",
-      "first_seen": "2026-10-12"
+      "first_seen": "2026-10-12",
+      "unpollable": false,
+      "superseded_by_enrollment": "2026-11-29"
     },
     {
       "name": "RIVA Solutions, Inc.",
@@ -27099,10 +27149,10 @@
       "ats": "ashby",
       "slug": "vesta",
       "rejected_date": "2026-11-02",
-      "reason": "BOARD LOOKS FROZEN, not enrolled. ashby/vesta answers with 12 jobs and 2 fit-titles (2 tier2), but its newest posting is dated 2026-09-16, 47 days before this run (the cutoff is 45). That is what a board looks like after the company moves its jobs to another ATS and leaves the old one answering, and the poller would never get an error from it. It is also what a small company that rarely posts looks like. This is NOT a no-board finding and NOT a fit verdict: open the company's own careers page. If it links a different board, enroll that one. If it still links ashby/vesta, enroll it with --names \"Vesta\" --skip-freshness --apply.",
+      "reason": "SUPERSEDED 2026-11-29: re-probed and ENROLLED on the watchlist (ashby/vesta, 12 jobs, 1 fit-titles). Kept as the record of the original rejection, not as a live verdict. Original reason: BOARD LOOKS FROZEN, not enrolled. ashby/vesta answers with 12 jobs and 2 fit-titles (2 tier2), but its newest posting is dated 2026-09-16, 47 days before this run (the cutoff is 45). That is what a board looks like after the company moves its jobs to another ATS and leaves the old one answering, and the poller would never get an error from it. It is also what a small company that rarely posts look...",
       "frozen_board": true,
       "newest_posting": "2026-09-16",
-      "recheck_if_resurfaced": true,
+      "recheck_if_resurfaced": false,
       "unpollable": false,
       "manual_review": true,
       "manual_review_why": "Implementation Manager [United States] -- tier2 title, US (unspecified); LinkedIn job 4484559719 -- board ashby/vesta answers but looks frozen (newest posting 2026-09-16); check the company's careers page for the live one",
@@ -27111,7 +27161,8 @@
       "card_url": "https://www.linkedin.com/jobs/view/4484559719/",
       "source": "LinkedIn alert",
       "first_seen": "2026-11-02",
-      "manual_review_surfaced": true
+      "manual_review_surfaced": true,
+      "superseded_by_enrollment": "2026-11-29"
     },
     {
       "name": "Authority Brands",
@@ -32413,11 +32464,11 @@
       "ats": null,
       "slug": null,
       "rejected_date": "2026-11-20",
-      "reason": "PROBABLE NAME COLLISION. A name variant resolved to icims/piedmont (500 jobs, zero fit-titles), but the LinkedIn card that queued this company was for 'Mgr EMR Applications' and no title on that board matches it, so the board most likely belongs to a different company with a similar name. The real board is unfound: open the posting's own apply link, then enroll with the exact slug via --names. (If the req merely closed, this is an ordinary no-fit and can be dismissed.)",
+      "reason": "SUPERSEDED 2026-11-29: re-probed and ENROLLED on the watchlist (icims/piedmont, 1000 jobs, 1 fit-titles). This record claimed unpollable=true; a live board falsifies that claim. Kept as the record of the original rejection, not as a live verdict. Original reason: PROBABLE NAME COLLISION. A name variant resolved to icims/piedmont (500 jobs, zero fit-titles), but the LinkedIn card that queued this company was for 'Mgr EMR Applications' and no title on that board matches it, so the board most likely belongs to a different company with a similar name. The real board is unfound: open the posting's own apply link, then enroll with the exact slug via --names. (If...",
       "collision_board": "icims/piedmont",
       "collision_suspected": true,
-      "recheck_if_resurfaced": true,
-      "unpollable": true,
+      "recheck_if_resurfaced": false,
+      "unpollable": false,
       "manual_review": true,
       "manual_review_why": "Mgr EMR Applications [Atlanta, GA] -- tier2c title, Atlanta; LinkedIn job 4490843589",
       "card_title": "Mgr EMR Applications",
@@ -32427,7 +32478,8 @@
       "first_seen": "2026-11-20",
       "manual_review_surfaced": true,
       "weekly_report_surfaced": true,
-      "weekly_report_surfaced_date": "2026-11-20"
+      "weekly_report_surfaced_date": "2026-11-20",
+      "superseded_by_enrollment": "2026-11-29"
     },
     {
       "name": "Niche",

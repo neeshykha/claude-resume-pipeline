@@ -1726,3 +1726,55 @@ names the start point, and the tests use made-up companies and places.
 A row placed remote or in another city gets no ride line, because he asked for Atlanta roles.
 A row with no location (the apply queue, manual checks) still shows it, since the line then
 describes the company's office, not the posting.
+
+## D66. A rejected company that came back was never looked at again
+
+Every rejection `harvest_ats.py` writes short of a verdict on the company (no fit titles, an
+empty board, a frozen board, a probable name collision, a rate limit, a timeout, no board
+found) carries `recheck_if_resurfaced: true`, and nothing read the flag.
+`harvest_linkedin.py` queued only companies with no status at all, and
+`harvest_ats.py --from-pending` skipped any name it already knew. So a rejected company that
+came back on a LinkedIn alert with a strong role was never probed again, and the weekly leads
+page filed the role under "the company has no ATS board the poller can read".
+
+On 2026-11-29 a Chrome read of the week's 28 "unreachable" leads found one readable board,
+and a dry run of the 30 names behind them found more. Four resolved to live boards with fit
+titles: two rejected months earlier for no fit, a frozen board that had started posting
+again, and a hand rejection from July. Two more had their own board, carrying the card's
+exact role, under a slug that `slug_variants()` never builds from the bare name (one was on
+the rejection record, one was found by hand). One "collision" was the company's own iCIMS
+board, cut off at the 500-posting cap: the card's role sat on page 12 of 36. Eighteen were
+rate-limited lookups, which say nothing either way. Almost none were "no board".
+
+What changed:
+
+- `pipeline/rejections.py` says what a rejection record is (`kind`), which one stands
+  (`live`), which boards it names (`recorded_boards`), and how to describe it (`note`). The
+  harvesters and the weekly report all read it.
+- `harvest_linkedin.py` queues a re-check (`resurface_picks`) when a manual-review card names
+  a company whose only status is "rejected", whose live rejection asks for one, and which was
+  rejected at least 14 days ago. Five a run, outside the 30 new names, because each is a full
+  walk; boards on record go first and rate-limited records last, since Step 6.7 re-probes
+  those on Fridays. The entry carries the rejection's own name, source, and first_seen, so
+  the re-probe's record replaces the old one and the discovery stays credited where it was.
+- `harvest_ats.py` lets only those `resurfaced` entries past the already-known skip, and
+  probes the record's boards before walking the name: the company's own board is taken when
+  it has fit titles and held otherwise (a no-fit board on record may have been another
+  company's), and a collision board is taken only when the card's role is on it, otherwise
+  left to the walk's usual rules. `--board ATS/SLUG` with one `--names` takes a board read by
+  hand through the same code, so the freshness and provenance rules hold.
+- The weekly page says what each rejection was, and the bucket is "turned away at harvest"
+  with a count by kind. An enrolled company with an old neutralized rejection now classifies
+  as watched, not unreachable.
+
+Why the queueing lives in `harvest_linkedin.py` and the probing in `harvest_ats.py`: the
+grader already knows the card is strong and the company's status, and the pending queue
+already carries the card's title to the harvester, which is what makes the collision check
+run. A separate `harvest_ats.py` mode would have needed to read the card files itself, and
+a new run step.
+
+His calls the same day, on a card: five of the six boards were enrolled, one `--names` run
+each, and the iCIMS cap (`ICIMS_MAX_POSTINGS`) went from 500 to 1,000, Workday's. He picked
+1,000 over 2,000: it reaches the page-12 role, and pages 21-36 of a board that size stay out
+of reach. The company behind that board then enrolled on its own board. Cases live in
+`pipeline/test_harvest_resurface.py`.

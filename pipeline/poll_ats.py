@@ -1870,7 +1870,7 @@ def fetch_icims(slug: str) -> list[dict]:
     could get written up as a confirmed empty board when the true state is
     "cannot be read this way at all".
 
-    PAGINATION is capped at ats_icims.ICIMS_MAX_POSTINGS (500, shared with the
+    PAGINATION is capped at ats_icims.ICIMS_MAX_POSTINGS (1000, shared with the
     probe). Page 0 failing decides no-board; a later page failing or falling
     short just ends the walk with what was already read (ats_contract.md
     section 3), matching every other paginated adapter here.

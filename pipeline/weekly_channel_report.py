@@ -107,7 +107,11 @@ import glob
 import json
 import os
 import sys
+from collections import Counter
 from datetime import datetime, timedelta
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rejections  # noqa: E402  (what a harvest rejection says; shared with the harvesters)
 
 UNPOLLABLE_WEEKLY_CAP = 20
 
@@ -194,7 +198,10 @@ CARD_BUCKETS = (
     ("pollable_not_picked", "Company IS pollable, this role never scored in"),
     ("queued", "Company queued, not pollable yet when the alert landed"),
     ("unknown", "Company new or unclassified"),
-    ("unpollable", "Company REJECTED, no ATS board exists"),
+    # Key kept for the page and the marks; the label changed 2026-11-29. It read "no
+    # ATS board exists", which was true of a minority: most of these rejections are
+    # no-fit, empty, frozen, collision, or rate-limited records (see rejections.py).
+    ("unpollable", "Company REJECTED at harvest (see each role's reason)"),
     ("blind_spot", "Named blind-spot employer, structurally unpollable"),
 )
 UNREACHABLE_BUCKETS = ("unpollable", "blind_spot")
@@ -218,7 +225,7 @@ PAGE_BUCKET_LABELS = {
     "pollable_not_picked": "At a watched company, never scored in",
     "queued": "Company queued, not watched yet when the alert came",
     "unknown": "Company new or unclassified",
-    "unpollable": "Company has no ATS board",
+    "unpollable": "Company turned away at harvest",
     "blind_spot": "Blind-spot employer with its own careers site",
 }
 
@@ -675,13 +682,45 @@ def classify_card(card, tailored_index):
         return "company_worked"
     if card.get("blind_spot"):
         return "blind_spot"
-    if "reject" in status:
-        return "unpollable"
+    # A watched company comes before its rejections (2026-11-29). An enrollment
+    # neutralizes a company's old rejections in place rather than deleting them,
+    # so an enrolled company's status reads "watchlist,enrolled,rejected", and
+    # testing "reject" first filed it as unreachable.
     if "watchlist" in status or "enrolled" in status:
         return "pollable_not_picked"
+    if "reject" in status:
+        return "unpollable"
     if "pending" in status:
         return "queued"
     return "unknown"
+
+
+def rejection_explainer(queue):
+    """company -> (kind, note) for its harvest rejection, read from the queue now.
+
+    The card's status was taken when the alert was graded, so this reads the
+    queue as it stands at report time: a company enrolled since then says so,
+    and one whose re-check harvest_linkedin.py has queued says that too. Names
+    match the way the card's status was computed (check_company.hit); when that
+    finds rejections under more than one name, the one that normalizes to the
+    card's company wins.
+    """
+    from check_company import hit, norm
+    rejected = [r for r in queue.get("rejected", []) if r.get("name")]
+    rechecks = {str(e.get("name", "")).lower() for e in queue.get("pending", [])
+                if e.get("resurfaced")}
+
+    def explain(company):
+        recs = [r for r in rejected if hit(company or "", str(r["name"]))]
+        if len({str(r["name"]).lower() for r in recs}) > 1:
+            recs = [r for r in recs if norm(r["name"]) == norm(company)] or recs
+        rec = rejections.live(recs) or (
+            max(recs, key=lambda r: str(r.get("rejected_date") or "")) if recs else None)
+        text = rejections.note(rec)
+        if rec and str(rec["name"]).lower() in rechecks:
+            text += "; a re-check is queued for the next run"
+        return rejections.kind(rec), text
+    return explain
 
 
 def load_tailored_index(path="pipeline/outcomes.csv"):
@@ -711,7 +750,7 @@ def strong_buckets(cards, tailored_index):
     return strong, buckets
 
 
-def print_linkedin_cards_section(cards, raw_total, files, cutoff, today):
+def print_linkedin_cards_section(cards, raw_total, files, cutoff, today, explain=None):
     print()
     print("=== LinkedIn alerts: what was in them and where it went ===")
     if not files:
@@ -745,10 +784,12 @@ def print_linkedin_cards_section(cards, raw_total, files, cutoff, today):
         pct = round(100 * len(unreachable) / len(strong))
         print()
         print(f"--- {len(unreachable)} of {len(strong)} strong roles ({pct}%) were at companies the "
-              f"poller cannot reach ---")
-        print("These are the ones you are noticing. The grading found them; the pipeline had no")
-        print("board to watch, so they were never scored and never competed for a slot. Each needs")
-        print("a hand decision: chase the company's own careers page, or let it drop.")
+              f"poller does not watch ---")
+        print("These are the ones you are noticing. The grading found them; the poller was not")
+        print("reading the company's board, so they were never scored and never competed for a slot.")
+        print("A blind-spot employer has its own careers site. A rejected company says why under its")
+        print("line: most were turned away for no fit titles, an empty or frozen board, a name")
+        print("collision, or a rate limit, and harvest_linkedin.py re-checks those when they resurface.")
         print("Some names also appear in the unpollable punch list further down. That list is")
         print("company-level and drains a standing backlog; this one is role-level and only covers")
         print("this window, so the overlap is expected rather than a duplicate.")
@@ -759,6 +800,8 @@ def print_linkedin_cards_section(cards, raw_total, files, cutoff, today):
             print(f"  [{card.get('title_tier','?'):<6} | {card.get('location_verdict','?'):<11}] "
                   f"{(card.get('company') or '?')[:26]:<26} {(card.get('title') or '?')[:44]}{recur}")
             print(f"      {card.get('url') or 'no link captured'}")
+            if explain and not card.get("blind_spot"):
+                print(f"      {explain(card.get('company'))[1]}")
         if len(shown) > LINKEDIN_PUNCHLIST_CAP:
             print(f"  ... and {len(shown) - LINKEDIN_PUNCHLIST_CAP} more, held back to keep this readable.")
 
@@ -881,9 +924,7 @@ def _lead_from_unpollable(entry, tailored_index, card_index):
     disposition = classify_card({"company": entry.get("name"), "title": title}, tailored_index)
     if disposition == "tailored":
         return None
-    board = entry.get("collision_board")
-    note = (f"its name matched another company's board ({board}); the real one is unfound"
-            if board else "no ATS board found")
+    note = rejections.note(entry)
     if disposition == "company_worked":
         note += "; you have a package at this company already"
     return {"id": jid, "list": "no_board", "company": (entry.get("name") or "?").strip(),
@@ -899,14 +940,22 @@ def _lead_order(lead):
             lead["title"].lower())
 
 
-def build_leads(buckets, batch, tailored_index, cards=()):
-    """One list, unreachable first, deduped by job id. Returns (leads, dropped_without_id)."""
+def build_leads(buckets, batch, tailored_index, cards=(), explain=None):
+    """One list, unreachable first, deduped by job id. Returns (leads, dropped_without_id).
+
+    explain is rejection_explainer(queue). Without it a rejected company's row says
+    only that the harvest turned it away, which is true; before 2026-11-29 every
+    one read "the company has no ATS board the poller can read", which mostly wasn't.
+    """
     card_index = {str(c.get("job_id")): c for c in cards if c.get("job_id")}
     lists = {k: [] for k in LEAD_LISTS}
-    for key in UNREACHABLE_BUCKETS:
-        note = ("named blind-spot employer: a careers site the poller can't read"
-                if key == "blind_spot" else "the company has no ATS board the poller can read")
-        lists["unreachable"] += [_lead_from_card(c, "unreachable", note) for c in buckets.get(key, [])]
+    lists["unreachable"] += [
+        _lead_from_card(c, "unreachable", "named blind-spot employer: a careers site the poller can't read")
+        for c in buckets.get("blind_spot", [])]
+    lists["unreachable"] += [
+        _lead_from_card(c, "unreachable",
+                        explain(c.get("company"))[1] if explain else "turned away at harvest")
+        for c in buckets.get("unpollable", [])]
     lists["never_picked"] = [_lead_from_card(c, "never_picked",
                                              "the poller reads this board; the role lost on score or rank")
                              for c in buckets.get("pollable_not_picked", [])]
@@ -999,6 +1048,8 @@ def health_sections(n, attribution, card_stats, quality):
         b = card_stats["buckets"]
         strong = card_stats["strong"] or 1
         parts = [f"{PAGE_BUCKET_LABELS[key]}: {len(b[key])} ({round(100 * len(b[key]) / strong)}%)"
+                 + (_kind_breakdown(card_stats.get("rejection_kinds"))
+                    if key == "unpollable" else "")
                  for key, _ in CARD_BUCKETS if b.get(key)]
         out.append({"title": "LinkedIn alerts: where the strong roles went", "lines": [
             f"{_fmt(card_stats['raw'])} cards across {card_stats['files']} days, {card_stats['unique']} "
@@ -1007,6 +1058,15 @@ def health_sections(n, attribution, card_stats, quality):
     if quality:
         out.append({"title": "Pipeline quality", "lines": quality.splitlines(), "pre": True})
     return out
+
+
+def _kind_breakdown(kinds):
+    """': 18 rate-limited, 6 no fit titles, ...' for the turned-away bucket."""
+    if not kinds:
+        return ""
+    words = rejections.KIND_WORDS
+    return ": " + ", ".join(f"{n} {words.get(k, k or 'no record')}"
+                            for k, n in sorted(kinds.items(), key=lambda kv: (-kv[1], str(kv[0]))))
 
 
 def quality_text():
@@ -1070,18 +1130,26 @@ def main():
     # something to say on a week where every run file is missing its channel_stats.
     print_attribution_section(*attribution, cutoff, today)
     tailored_index = load_tailored_index()
+    try:
+        with open(QUEUE_PATH) as f:
+            explain = rejection_explainer(json.load(f))
+    except (OSError, ValueError):
+        explain = None
     if rows:
         cards, raw_total, files = load_linkedin_cards(cutoff, today)
-        print_linkedin_cards_section(cards, raw_total, files, cutoff, today)
+        print_linkedin_cards_section(cards, raw_total, files, cutoff, today, explain)
         strong, buckets = strong_buckets(cards, tailored_index)
         card_stats = {"raw": raw_total, "files": files, "unique": len(cards),
-                      "strong": len(strong), "buckets": buckets} if files else None
+                      "strong": len(strong), "buckets": buckets,
+                      "rejection_kinds": Counter(explain(c.get("company"))[0]
+                                                 for c in buckets.get("unpollable", []))
+                      if explain else None} if files else None
 
     batch, remaining, total_unsurfaced = load_unpollable_batch(resurface=args.resurface)
     print_unpollable_section(batch, remaining, total_unsurfaced)
 
     if args.page or args.page_out:
-        leads, no_id = build_leads(buckets, batch, tailored_index, cards)
+        leads, no_id = build_leads(buckets, batch, tailored_index, cards, explain)
         doc = {
             "generated": datetime.now().strftime("%Y-%m-%dT%H:%M"),
             "window": {"start": cutoff.isoformat(), "end": today.isoformat(),
