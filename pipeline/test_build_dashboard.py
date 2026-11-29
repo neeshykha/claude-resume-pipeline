@@ -501,6 +501,65 @@ def test_contacts_use_the_kits_exact_rules_and_never_a_look_alike():
     assert q["https://example.com/l"]["know"][0].get("check"), "an ordinary-word name is flagged for a look"
 
 
+def ride_file(companies, as_of="2026-09-18"):
+    with open(os.path.join(bd.JOBS_DIR, bd.RIDE_TIMES), "w", encoding="utf-8") as f:
+        json.dump({"as_of": as_of, "companies": companies}, f)
+
+
+def test_rides_land_only_where_the_role_is_in_atlanta_or_unplaced():
+    fixture([row(company="Zentrova", stage="surfaced", surfaced_date="2026-09-18", url="https://example.com/z"),
+             row(company="Marrowind", stage="surfaced", surfaced_date="2026-09-18", url="https://example.com/m"),
+             row(company="Zentrova", stage="applied", applied_date="2026-09-01", surfaced_date="2026-09-01",
+                 url="https://example.com/z-sent")],
+            watch={"_scoring_config": {}, "_blind_spot_companies": {"companies": [{"name": "Quillfern", "query": "x"}]}})
+    screened_file("2026-09-19", [
+        {"company": "ZENTROVA", "title": "Ops", "url": "https://example.com/s-atl", "score": 90, "loc": "ATL"},
+        {"company": "Zentrova", "title": "Ops", "url": "https://example.com/s-remote", "score": 90, "loc": "remote"},
+        {"company": "Zentrova", "title": "Ops", "url": "https://example.com/s-den", "score": 90, "loc": "hybrid Denver"},
+        {"company": "Zentrova", "title": "Ops", "url": "https://example.com/s-nyc", "score": 90, "loc": "New York, NY"},
+        {"company": "Brightwave Labs", "title": "Ops", "url": "https://example.com/s-far", "score": 90, "loc": "atlanta"}])
+    ride_file({"Zentrova": {"min": 5.4, "office": "Old Mill", "sure": True},
+               "Quillfern": {"min": 31, "office": "Upper Town", "sure": False},
+               "Brightwave Labs": {"far": "Far Suburb"},
+               "Junk A": {"min": "5"}, "Junk B": {"min": 0}, "Junk C": {"min": True}, "Junk D": "x", "": {"min": 3}})
+    data = build()
+    q = {x["url"]: x for x in data["queue"]}
+    assert q["https://example.com/z"]["ride"] == {"office": "Old Mill", "sure": True, "min": 5}, "no location: the office line shows"
+    assert "ride" not in q["https://example.com/m"], "a company with no mapped office gets nothing"
+    assert all("ride" not in x for x in data["quiet"]), "sent rows aren't touched"
+    s = {x["url"]: x for x in data["screened"]}
+    assert "ride" in s["https://example.com/s-atl"], "the exact match ignores case"
+    for u in ("s-remote", "s-den", "s-nyc"):
+        assert "ride" not in s["https://example.com/" + u], u + ": a role placed elsewhere gets no ride"
+    assert s["https://example.com/s-far"]["ride"] == {"office": "", "sure": True, "far": "Far Suburb"}
+    assert data["manual"][0]["ride"]["sure"] is False and data["manual"][0]["ride"]["min"] == 31
+    assert data["rides"] == {"as_of": "2026-09-18", "rows": 4, "note": ""}, data["rides"]
+    assert ", 4 with a bike ride" in bd.summary(data, TODAY)
+    snaps = run_page(bd.render(data), {})
+    if snaps is not None:
+        drawn = snaps[0]["screened"]
+        assert drawn.count("<b>By bike:</b>") == 2, "the ATL role and the far one; remote, Denver, and NYC get none"
+        assert "<b>By bike:</b> 5 min to its Old Mill office" in drawn and "Far Suburb, too far to ride" in drawn
+
+
+def test_rides_missing_or_broken_file_leaves_the_page_whole():
+    fixture([row(company="Zentrova", stage="surfaced", surfaced_date="2026-09-18", url="https://example.com/z")])
+    data = build()
+    assert data["queue"] and "ride" not in data["queue"][0]
+    assert data["rides"] == {"note": "the ride-time file wasn't found"}
+    assert "no ride times (the ride-time file wasn't found)" in bd.summary(data, TODAY)
+    with open(os.path.join(bd.JOBS_DIR, bd.RIDE_TIMES), "w", encoding="utf-8") as f:
+        f.write("{not json")
+    assert build()["rides"]["note"] == "the ride-time file wasn't found"
+    real = bd.read_ride_times
+    bd.read_ride_times = lambda: 1 / 0
+    try:
+        data = build()
+    finally:
+        bd.read_ride_times = real
+    assert data["queue"] and data["rides"]["note"] == "the ride-time lookup failed (ZeroDivisionError)"
+
+
 def test_no_real_connection_name_is_in_a_tracked_file():
     import subprocess
     path = os.path.join(REAL_KIT, "export", "Connections.csv")

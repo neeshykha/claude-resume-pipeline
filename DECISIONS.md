@@ -1710,3 +1710,19 @@ treats Georgia places as local on its own; the poller's include list was not cha
 `pipeline/test_read_feeds.py` covers each feed's parser on a payload in the shape it returned
 that day, the filter against the live config, the seen file, and a broken feed staying one
 line in the output.
+
+## D65. Ride times stay out of the repo
+
+On 2026-11-29 he asked which tech employers he could bike to, with MARTA as a backup. A session
+routed about 40 Atlanta offices with the bike router his e-bike pages use, built a page of the
+top 20, and on his yes put the ride time on the job dashboard's rows.
+
+The routes start at a corner near his home, and this repo is public. So the ride file lives in
+`pipeline/jobs/ride_times.json`, which `.gitignore` already covers. The routing and the list of
+offices stay in `~/Documents/Projects/Career/bike-commute-jobs/`, outside the repo, and
+`build_dashboard.py` only reads company names, minutes, and an office label. Nothing tracked
+names the start point, and the tests use made-up companies and places.
+
+A row placed remote or in another city gets no ride line, because he asked for Atlanta roles.
+A row with no location (the apply queue, manual checks) still shows it, since the line then
+describes the company's office, not the posting.

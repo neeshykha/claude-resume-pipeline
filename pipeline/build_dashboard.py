@@ -71,6 +71,11 @@ the kit's own matcher and pairs he confirmed in its reviewed_matches.json count,
 look-alike. The names reach the page and nothing else; a missing kit means no contact lines
 and one footer note saying so. The page shows who; it never drafts or sends anything.
 
+Since 2026-11-29 a row whose company has a mapped Atlanta office says how long the bike ride
+is, read from jobs/ride_times.json (gitignored). A row whose location says remote or another
+city gets no line. The routes start near his home, so the file stays out of this repo and
+nothing here names the start point; a missing file means no ride lines and one footer note.
+
 jd_coverage_pct renders as a pass/fail chip at 80 and is never sortable, per the
 standing rule that it is a gate and not a ranking signal.
 
@@ -1014,6 +1019,61 @@ def attach_contacts(data):
     return meta
 
 
+# Bike ride to each company's Atlanta office (added 2026-11-29). The bike-commute kit outside this
+# repo routes each office and writes jobs/ride_times.json (gitignored): {"as_of", "companies":
+# {name: {"min", "office", "sure"} or {"far"}}}. The routes start near his home, so the start point
+# is never in this repo. Router estimates, not ridden. Keys match on company_key(), exact only.
+RIDE_TIMES = "ride_times.json"
+RIDE_HERE = re.compile(r"\b(atl|atlanta|georgia)\b", re.I)
+
+
+def read_ride_times():
+    """({company key: ride}, as_of). A missing or malformed file gives ({}, "")."""
+    try:
+        with open(os.path.join(JOBS_DIR, RIDE_TIMES), encoding="utf-8") as f:
+            raw = json.load(f)
+        comps = raw.get("companies")
+    except Exception:
+        return {}, ""
+    out = {}
+    for name, v in (comps.items() if isinstance(comps, dict) else ()):
+        if not isinstance(v, dict) or not company_key(name):
+            continue
+        mins = v.get("min")
+        ride = {"office": clip(v.get("office"), 60), "sure": v.get("sure") is not False}
+        if isinstance(mins, (int, float)) and not isinstance(mins, bool) and 0 < mins < 300:
+            ride["min"] = round(mins)
+        elif clip(v.get("far"), 60):
+            ride["far"] = clip(v.get("far"), 60)
+        else:
+            continue
+        out[company_key(name)] = ride
+    return out, clip(raw.get("as_of"), 10)
+
+
+def in_atlanta(loc):
+    """True when the row's location names Atlanta, or when there's no location (queue rows, manual
+    checks), because then the line describes the company's office, not the posting. Remote, another
+    city, or anything else gets no ride line."""
+    loc = (loc or "").strip()
+    return not loc or bool(RIDE_HERE.search(loc))
+
+
+def attach_rides(data):
+    """Adds `ride` to unsent rows, cleared roles, weekly leads, and manual checks; returns the meta."""
+    rides, as_of = read_ride_times()
+    if not rides:
+        return {"note": "the ride-time file wasn't found"}
+    rows = data["queue"] + data["screened"] + ((data.get("leads") or {}).get("rows") or []) + data["manual"]
+    n = 0
+    for x in rows:
+        ride = rides.get(company_key(x.get("company") or x.get("name")))
+        if ride and in_atlanta(x.get("loc")):
+            x["ride"] = dict(ride)
+            n += 1
+    return {"as_of": as_of, "rows": n, "note": ""}
+
+
 # The Progress section, dashboard phase two (added 2026-10-15, D42): sends a day, interview
 # rounds, and what came of each send. Sends count from the epoch only; rounds are dated by
 # when they happened, which was never in doubt, so the log keeps the earlier ones too.
@@ -1200,6 +1260,10 @@ def build_data(today, now):
         data["contacts"] = attach_contacts(data)
     except Exception as e:  # noqa: BLE001 - same rule as Progress: the queue still builds
         data["contacts"] = {"note": f"the contact lookup failed ({type(e).__name__})"}
+    try:
+        data["rides"] = attach_rides(data)
+    except Exception as e:  # noqa: BLE001 - same rule: a bad ride file costs the lines, not the page
+        data["rides"] = {"note": f"the ride-time lookup failed ({type(e).__name__})"}
     return data
 
 
@@ -1223,12 +1287,15 @@ def summary(data, today):
     expiring = sum(1 for i in data["queue"] if left(i) is not None and left(i) <= data["expiring_days"])
     leads = data.get("leads") or {}
     contacts = data.get("contacts") or {}
+    rides = data.get("rides") or {"note": "not built"}
     return (f"{len(data['queue'])} queue ({expiring} expiring), "
             f"{len(data.get('screened', []))} cleared, "
             f"{len(leads.get('rows') or [])} weekly leads, "
             f"{len(data['manual'])} manual, {len(data['quiet'])} quiet, "
             + (f"{contacts.get('rows', 0)} roles where you know someone" if not contacts.get("note")
-               else f"no contacts ({contacts['note']})"))
+               else f"no contacts ({contacts['note']})")
+            + (f", {rides.get('rows', 0)} with a bike ride" if not rides.get("note")
+               else f", no ride times ({rides['note']})"))
 
 
 def main(argv):
@@ -1306,6 +1373,7 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 .path{cursor:pointer;border-bottom:1px dotted var(--mute)}
 .why{font-size:13px;color:var(--mute);margin-top:3px}
 .know{font-size:13px;margin-top:3px}
+.ride{font-size:13px;margin-top:3px}
 .hit{font-size:13px;margin-top:3px}
 .hit.live{color:var(--good)}
 input[type=checkbox]{width:20px;height:20px;margin-top:2px;accent-color:var(--accent);flex:none}
@@ -1624,6 +1692,12 @@ function knowLine(x){var k=x.know;if(!k||!k.length)return '';
   var rest=k.slice(KNOW_SHOW).map(function(p){return p.name+(p.title?', '+p.title:'')+(p.at?' at '+p.at:'')}).join('\n');
   return '<div class="know" title="From your LinkedIn connections export'+(C.as_of?', file dated '+esc(niceY(C.as_of)):'')+'. Titles and companies are as of then.">'+
     '<b>You know:</b> '+k.slice(0,KNOW_SHOW).map(one).join('; ')+(rest?' <span title="'+esc(rest)+'">+'+(k.length-KNOW_SHOW)+' more</span>':'')+'</div>'}
+// The bike ride to the company's Atlanta office (2026-11-29), from jobs/ride_times.json. A row whose
+// location says remote or another city has no ride. Router estimates, never ridden.
+function rideLine(x){var r=x.ride;if(!r)return '';var R=D.rides||{};
+  var t=r.far?'its office is in '+esc(r.far)+', too far to ride':r.min+' min to its '+esc(r.office||'Atlanta')+' office'+(r.min>30?' <span class="tag warn">long ride</span>':'');
+  return '<div class="ride" title="Bike-router estimate'+(R.as_of?', routed '+esc(niceY(R.as_of)):'')+'; not ridden.">'+
+    '<b>By bike:</b> '+t+(r.sure?'':' <span class="tag">address unsure</span>')+'</div>'}
 // The letter view (2026-11-12). q.letter holds the letter as plain paragraphs, the lines above
 // and below them in the .md, and the sentences the generator's finder was sure of. An edit is
 // the paragraphs only. Nothing here reaches the files: Save edit stores his text under EKEY and
@@ -1704,7 +1778,7 @@ document.addEventListener('input',function(ev){var t=ev.target,k=t&&t.getAttribu
   if(k==null)return;drafts[k]=t.value;lgrow(t);
   var c=t.parentNode?t.parentNode.querySelector('[data-lcount]'):null;if(c)c.textContent=lcount(t.value)});
 function rowHTML(q,full){
-  return '<div class="row'+(q.letter||q.letter_note?' wrap':'')+(mk(q)?' dim':'')+'"><div class="right mono" style="min-width:42px;text-align:left"><b>'+(q.score==null?'':Math.round(q.score))+'</b></div><div class="body"><div class="top"><span class="co">'+esc(q.company)+'</span><span>'+titleLink(q)+'</span></div>'+knowLine(q)+'<div class="meta">'+tags(q)+'</div>'+(full?briefPanel(q):'')+fieldsPanel(q)+acts(q)+'</div><div class="right">'+leftCell(q)+'</div>'+letterPanel(q)+'</div>'}
+  return '<div class="row'+(q.letter||q.letter_note?' wrap':'')+(mk(q)?' dim':'')+'"><div class="right mono" style="min-width:42px;text-align:left"><b>'+(q.score==null?'':Math.round(q.score))+'</b></div><div class="body"><div class="top"><span class="co">'+esc(q.company)+'</span><span>'+titleLink(q)+'</span></div>'+knowLine(q)+rideLine(q)+'<div class="meta">'+tags(q)+'</div>'+(full?briefPanel(q):'')+fieldsPanel(q)+acts(q)+'</div><div class="right">'+leftCell(q)+'</div>'+letterPanel(q)+'</div>'}
 
 function todayList(){
   var rows=D.queue.filter(isNew).sort(function(a,b){return (b.score||0)-(a.score||0)}), when=nice(runDate);
@@ -1823,7 +1897,7 @@ function screened(){
     if(s.scope)m.push('<span class="tag">'+esc(s.scope==='ic'?'IC':s.scope)+'</span>');
     if(s.gap)m.push('<span class="tag warn" title="'+esc(s.gap)+'">gap</span>');
     var n=since(s.first), asked=!!(s.req||cmarks[s.key]);
-    return '<div class="row'+(asked?' dim':'')+'"><div class="right mono" style="min-width:42px;text-align:left"><b>'+(s.score==null?'':Math.round(s.score))+'</b></div><div class="body"><div class="top"><span class="co">'+esc(s.company)+'</span><span>'+titleLink(s)+'</span></div>'+knowLine(s)+(s.why?'<div class="why">'+esc(s.why)+(s.gap?' · gap: '+esc(s.gap):'')+'</div>':'')+'<div class="meta">'+m.join('')+'</div>'+clearedActs(s)+'</div><div class="right"><small>cleared '+esc(ago(n))+'<br>'+esc(nice(s.first))+'</small></div></div>'
+    return '<div class="row'+(asked?' dim':'')+'"><div class="right mono" style="min-width:42px;text-align:left"><b>'+(s.score==null?'':Math.round(s.score))+'</b></div><div class="body"><div class="top"><span class="co">'+esc(s.company)+'</span><span>'+titleLink(s)+'</span></div>'+knowLine(s)+rideLine(s)+(s.why?'<div class="why">'+esc(s.why)+(s.gap?' · gap: '+esc(s.gap):'')+'</div>':'')+'<div class="meta">'+m.join('')+'</div>'+clearedActs(s)+'</div><div class="right"><small>cleared '+esc(ago(n))+'<br>'+esc(nice(s.first))+'</small></div></div>'
   }).join(''):'<div class="empty">'+(D.counts.screened_days?'Nothing cleared beyond what was tailored.':'No JD screen results yet. The daily run writes them from its next run on.')+'</div>'}
 
 // The weekly leads (2026-10-15, D41). Two answers a row: Tailor it queues a package for the
@@ -1847,7 +1921,7 @@ function leadRow(x){var t=[];
   if(x.note)t.push('<span>'+esc(x.note)+'</span>');
   // What the company does, from company_about.py's cache (2026-10-15). Absent until a run looks it up.
   var about=[x.about,x.industry,x.size].filter(Boolean).map(esc).join(' · ');
-  return '<div class="row'+(lmarks[x.id]?' dim':'')+'"><div class="body"><div class="top"><span class="co">'+esc(x.company)+'</span><span>'+titleLink(x)+'</span></div>'+knowLine(x)+(about?'<div class="why">'+about+'</div>':'')+'<div class="meta">'+t.join('')+'</div>'+leadActs(x)+'</div><div class="right"><small>'+(x.first?'first seen<br>'+esc(nice(x.first)):'')+'</small></div></div>'}
+  return '<div class="row'+(lmarks[x.id]?' dim':'')+'"><div class="body"><div class="top"><span class="co">'+esc(x.company)+'</span><span>'+titleLink(x)+'</span></div>'+knowLine(x)+rideLine(x)+(about?'<div class="why">'+about+'</div>':'')+'<div class="meta">'+t.join('')+'</div>'+leadActs(x)+'</div><div class="right"><small>'+(x.first?'first seen<br>'+esc(nice(x.first)):'')+'</small></div></div>'}
 function leadClick(t,a){if(a==='more'){leadsAll=true;leads();return}
   var k=t.getAttribute('data-k'),x=null;
   for(var i=0;i<LROWS.length;i++)if(LROWS[i].id===k){x=LROWS[i];break}
@@ -1889,7 +1963,7 @@ function manual(){
     h+='<div class="group">'+esc(g)+' · '+rows.filter(function(m){return tickState(m).due}).length+' due of '+rows.length+'</div>';
     rows.forEach(function(m){var s=tickState(m),u=safeUrl(m.link);
       var mine=!s.date?'not checked yet':(s.newer?'pipeline found something after your last look · ':s.stale?'stale · ':'')+'you checked '+ago(s.days);
-      h+='<div class="row'+(s.due?'':' dim')+'"><input type="checkbox" data-k="'+esc(m.key)+'"'+(s.date&&!s.stale&&!s.newer?' checked':'')+' aria-label="Checked '+esc(m.name)+'"><div class="body"><div class="top"><span class="co">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(m.name)+'</a>':esc(m.name))+'</span>'+(m.link_kind==='search'?'<span class="tag">search link</span>':'')+'</div>'+knowLine(m)+'<div class="why">'+esc(m.why)+'</div>'+(m.last_hit?'<div class="hit'+(m.hit_is_live?' live':'')+'">Pipeline: '+esc(m.last_hit)+'</div>':'')+'</div><div class="right"><small>'+esc(mine)+(s.date?'<br>'+esc(nice(s.date)):'')+'</small></div></div>'})});
+      h+='<div class="row'+(s.due?'':' dim')+'"><input type="checkbox" data-k="'+esc(m.key)+'"'+(s.date&&!s.stale&&!s.newer?' checked':'')+' aria-label="Checked '+esc(m.name)+'"><div class="body"><div class="top"><span class="co">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(m.name)+'</a>':esc(m.name))+'</span>'+(m.link_kind==='search'?'<span class="tag">search link</span>':'')+'</div>'+knowLine(m)+rideLine(m)+'<div class="why">'+esc(m.why)+'</div>'+(m.last_hit?'<div class="hit'+(m.hit_is_live?' live':'')+'">Pipeline: '+esc(m.last_hit)+'</div>':'')+'</div><div class="right"><small>'+esc(mine)+(s.date?'<br>'+esc(nice(s.date)):'')+'</small></div></div>'})});
   el('manual').innerHTML=h||'<div class="empty">No manual-check companies in the watchlist.</div>';
   Array.prototype.forEach.call(el('manual').querySelectorAll('input'),function(c){c.onchange=function(){
     var k=c.getAttribute('data-k'); if(c.checked)ticks[k]=iso(today); else delete ticks[k];
@@ -2076,6 +2150,7 @@ function foot(){var c=D.counts,f=[];
   if(c.in_process)f.push(c.in_process+' rows with an in-process stage ('+esc((c.unknown_stages||[]).join(', '))+'). Their interview rounds are charted under Progress.');
   if(c.skipped)f.push(c.skipped+' roles you marked skip. They stay in the tracker until they retire.');
   if(D.contacts&&D.contacts.note)f.push('Who you know at each company: '+esc(D.contacts.note)+', so no row shows a contact.');
+  if(D.rides&&D.rides.note)f.push('Bike rides: '+esc(D.rides.note)+', so no row shows one.');
   el('foot').innerHTML=f.map(function(x){return '<li>'+x+'</li>'}).join('')}
 
 el('stamp').textContent='Generated '+new Date(D.generated).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});

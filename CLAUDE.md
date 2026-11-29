@@ -980,6 +980,12 @@ that file (its Track Source File feature) and refreshes the page in place under 
   warm-path kit outside this repo (exact names and his confirmed pairs only). No connection
   name ever goes in a tracked file or fixture; `test_build_dashboard.py` checks the tracked
   files against the real export. Spec: `DASHBOARD_SPEC.md`, 2026-11-07 section.
+- **Bike ride to the office (2026-11-29).** A row whose company has a mapped Atlanta office says
+  how long the bike ride is, from `pipeline/jobs/ride_times.json` (gitignored), which
+  `~/Documents/Projects/Career/bike-commute-jobs/export_ride_times.py` writes. The routes start
+  near his home, so the start point never goes in a tracked file, a test, or a commit message.
+  A role placed remote or in another city gets no line. Spec: `DASHBOARD_SPEC.md`, 2026-11-29
+  section. [D65](DECISIONS.md#d65-ride-times-stay-out-of-the-repo)
 - **The page shows each unsent letter and takes edits to it (2026-11-12).** A queue row whose
   package has a letter carries a Letter panel: the letter with up to three sentences marked
   (why this job, the tie-back, the promise), Copy letter, and Edit. A saved edit waits in the

@@ -582,3 +582,24 @@ The button D54 said was never built. Story and choices:
   `cleared_requests.PATH`. `test_cleared_key_contract_with_shelf_inbox_and_cleared_requests`
   pins them.
 - `norm_url` is the same function in `cleared_requests.py` too.
+
+## 2026-11-29: the bike ride to each office ([D65](../DECISIONS.md#d65-ride-times-stay-out-of-the-repo))
+
+He wants to know which roles he could bike to. A row now says how long the ride is to its
+company's Atlanta office.
+
+- **Source:** `jobs/ride_times.json` (gitignored), written by `export_ride_times.py` in the
+  bike-commute kit outside this repo: `{"as_of", "companies": {name: {"min", "office", "sure"}
+  or {"far": place}}}`. Router estimates at a 12.4 mph cruise, not ridden.
+- **Matching:** exact on `company_key()` (letters and digits, case ignored), so an alias like a
+  parent company's name has to be listed in the kit, never guessed here.
+- **Which rows:** unsent queue rows, "Cleared, not tailored", weekly leads, and manual checks.
+  A row whose `loc` names Atlanta, ATL, or Georgia gets the line; a row with no `loc` gets it
+  too (it then describes the office); remote, another city, or anything else gets none. Sent
+  and quiet rows never do.
+- **Shown:** "By bike: N min to its <office> office", a "long ride" tag over 30 minutes, an
+  "address unsure" tag when the address came only from directories, and "too far to ride" for a
+  suburban office. A missing or malformed file means no lines and one footer note; the build's
+  summary line counts the rows.
+- **Tests:** `test_rides_land_only_where_the_role_is_in_atlanta_or_unplaced` and
+  `test_rides_missing_or_broken_file_leaves_the_page_whole`, made-up names only.
