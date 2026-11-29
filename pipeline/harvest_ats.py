@@ -290,6 +290,12 @@ US_LOOKALIKES = ("indiana", "new mexico")
 
 _LEADING_STOPWORDS = {"the", "a", "an"}
 
+# Trailing words that name the legal entity rather than the brand. assess()
+# drops them before deciding which slugs are the company's own full name; see
+# the name-collision guard there.
+LEGAL_FORM_WORDS = frozenset({"inc", "incorporated", "llc", "ltd", "limited", "corp",
+                              "corporation", "plc", "gmbh", "pbc", "llp", "lp"})
+
 
 def _first_word(text: str) -> str:
     """First meaningful word, skipping a leading article.
@@ -2181,9 +2187,20 @@ def assess(name, matcher, hard_excluded, known_pairs, skip_workday=False,
     # and the held board is returned only if nothing better turns up. A no-fit
     # answer on a full-name form is still trusted immediately, so a company whose
     # own board simply has nothing open costs no extra probes.
+    #
+    # A trailing LEGAL FORM is not part of the full name (2026-11-29). A
+    # LinkedIn card naming "<Brand>, Inc." walks `<brand>inc` first; a one-job
+    # SmartRecruiters board answered there with no fit-titles, the suffixed slug
+    # counted as the full name, and the walk ended before the bare `<brand>`
+    # reached the company's own Ashby board, which carried the card's role.
+    # Companies name their boards after the brand, not the legal entity, so the
+    # full forms are built from the name with the legal suffix dropped, and the
+    # suffixed spellings are held like any other reduced form.
     _n = re.sub(r"[''`]", "", name.strip().lower())
     _words = re.sub(r"[^a-z0-9 ]+", " ", _n).split()
-    full_forms = {"".join(_words), "-".join(_words), re.sub(r"[^a-z0-9]+", "", _n)}
+    while len(_words) > 1 and _words[-1] in LEGAL_FORM_WORDS:
+        _words = _words[:-1]
+    full_forms = {"".join(_words), "-".join(_words)}
     nofit_hit = None
     for variant_i, slug in enumerate(slug_variants(name)):
         if budget is not None and budget.expired():

@@ -274,6 +274,37 @@ def reduced_form_nofit_is_held_not_returned():
 
 
 @case
+def a_legal_suffix_is_not_part_of_the_full_name():
+    """2026-11-29: "<Brand>, Inc." stopped on `<brand>inc`, never reaching `<brand>`.
+
+    The first slug variant keeps the legal suffix, and it used to count as the
+    company's own full name, so a no-fit board answering there (a one-job
+    SmartRecruiters board) was trusted and the walk ended before the bare brand
+    was tried. The real board was on Ashby under the bare brand, with the
+    LinkedIn card's role on it. A legal-suffixed slug is now a reduced form:
+    held, not trusted.
+    """
+    res, _, _ = run("Brevik, Inc.",
+                    {("smartrecruiters", "brevikinc"): [(NOFIT, "Remote - USA")],
+                     ("ashby", "brevik"): [(FIT, "Remote - USA")]})
+    ok = (res["ats"], res["slug"]) == ("ashby", "brevik")
+    return ok and res.get("passed_over") == "smartrecruiters/brevikinc", res
+
+
+@case
+def the_bare_brand_is_still_the_full_name():
+    """The other half of the legal-suffix rule: with "Inc." dropped, a no-fit board on
+    the bare brand is the company's own and is still trusted at once, and a
+    legal-suffixed board that is the only answer is still returned at the end."""
+    bare, _, _ = run("Acme, Inc.", {("greenhouse", "acme"): [(NOFIT, "Remote - USA")],
+                                    ("lever", "acme-inc-careers"): [(FIT, "Remote - USA")]})
+    only, _, _ = run("Acme, Inc.", {("greenhouse", "acmeinc"): [(NOFIT, "Remote - USA")]})
+    ok = ((bare["ats"], bare["slug"], bare["strong"]) == ("greenhouse", "acme", [])
+          and (only["ats"], only["slug"]) == ("greenhouse", "acmeinc"))
+    return ok, (bare, only)
+
+
+@case
 def smartrecruiters_zero_is_no_board_not_empty_board():
     """totalFound 0 must read as None, so _confirm_empty never re-probes it.
 

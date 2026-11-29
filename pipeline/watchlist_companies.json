@@ -10327,6 +10327,16 @@
       "enrolled_date": "2026-11-26",
       "enrolled_via": "Manual-checks sweep 2026-11-26 (D64): the Gem adapter (ats_gem.py) reads jobs.gem.com/transluce, so it moved off _unpollable_backlog_companies.",
       "reason": "'Operations Generalist' role, SF Bay Area, AI-safety org. Hosts on jobs.gem.com, an ATS the poller doesn't speak."
+    },
+    {
+      "name": "PHIL, Inc.",
+      "ats": "ashby",
+      "slug": "phil",
+      "priority": "low",
+      "enrolled_date": "2026-11-29",
+      "enrolled_via": "harvest_ats.py automated slug resolution",
+      "needs_vertical_classification": true,
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (22 jobs, newest posting 2026-11-19) with 2 fit-titles at harvest time (2 tier2), e.g. 'Senior Implementation Manager' [Remote]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
     }
   ]
 }

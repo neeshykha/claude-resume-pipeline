@@ -5574,6 +5574,13 @@
       "slug": "edb",
       "enrolled_date": "2026-11-27",
       "via": "harvest_ats.py"
+    },
+    {
+      "name": "PHIL, Inc.",
+      "ats": "ashby",
+      "slug": "phil",
+      "enrolled_date": "2026-11-29",
+      "via": "harvest_ats.py"
     }
   ],
   "rejected": [
@@ -32384,11 +32391,11 @@
       "ats": null,
       "slug": null,
       "rejected_date": "2026-11-20",
-      "reason": "PROBABLE NAME COLLISION. A name variant resolved to smartrecruiters/philinc (1 jobs, zero fit-titles), but the LinkedIn card that queued this company was for 'Manager, Client Engagement' and no title on that board matches it, so the board most likely belongs to a different company with a similar name. The real board is unfound: open the posting's own apply link, then enroll with the exact slug via --names. (If the req merely closed, this is an ordinary no-fit and can be dismissed.)",
+      "reason": "SUPERSEDED 2026-11-29: re-probed and ENROLLED on the watchlist (ashby/phil, 22 jobs, 2 fit-titles). This record claimed unpollable=true; a live board falsifies that claim. Kept as the record of the original rejection, not as a live verdict. Original reason: PROBABLE NAME COLLISION. A name variant resolved to smartrecruiters/philinc (1 jobs, zero fit-titles), but the LinkedIn card that queued this company was for 'Manager, Client Engagement' and no title on that board matches it, so the board most likely belongs to a different company with a similar name. The real board is unfound: open the posting's own apply link, then enroll with the exact slug via...",
       "collision_board": "smartrecruiters/philinc",
       "collision_suspected": true,
-      "recheck_if_resurfaced": true,
-      "unpollable": true,
+      "recheck_if_resurfaced": false,
+      "unpollable": false,
       "manual_review": true,
       "manual_review_why": "Manager, Client Engagement [United States] -- tier2 title, US (unspecified); LinkedIn job 4482268091",
       "card_title": "Manager, Client Engagement",
@@ -32398,7 +32405,8 @@
       "first_seen": "2026-11-20",
       "manual_review_surfaced": true,
       "weekly_report_surfaced": true,
-      "weekly_report_surfaced_date": "2026-11-20"
+      "weekly_report_surfaced_date": "2026-11-20",
+      "superseded_by_enrollment": "2026-11-29"
     },
     {
       "name": "Piedmont",
