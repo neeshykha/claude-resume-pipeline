@@ -614,6 +614,31 @@
         "last_checked": "2026-11-26",
         "last_hit": "2026-11-26 (direct read of the board): Customer Success Manager (US remote, posted ~3 months ago); the rest are sales and network.",
         "careers_url": "https://jobs.cbts.com/careers"
+      },
+      {
+        "name": "athenahealth",
+        "why": "Added 2026-12-01 from the Atlanta tech-employer sweep (Aneesh's Watch pick). Healthcare SaaS with an Atlanta office. Dry run 2026-12-01: workable/athenahealth resolves but lists 0 jobs, so the real board is elsewhere.",
+        "query": "\"athenahealth\" Atlanta (\"support operations\" OR \"customer success\" OR \"implementation\" OR \"technical account\")"
+      },
+      {
+        "name": "Sage",
+        "why": "Added 2026-12-01 from the Atlanta tech-employer sweep (Aneesh's Watch pick). Accounting and business software; North America HQ in Atlanta. Dry run 2026-12-01: the only board found (pinpoint/sage) had 5 jobs and no US fit titles and may be another company with the name.",
+        "query": "\"Sage\" software Atlanta (\"support operations\" OR \"customer success\" OR \"implementation\" OR \"systems\")"
+      },
+      {
+        "name": "CONA Services",
+        "why": "Added 2026-12-01 from the Atlanta tech-employer sweep (Aneesh's Watch pick). Coca-Cola bottler IT services company with an Atlanta office. Dry run 2026-12-01: the Workday lookup was rate-limited, so its board is unresolved, not missing.",
+        "query": "\"CONA Services\" Atlanta (\"support\" OR \"operations\" OR \"systems\" OR \"implementation\")"
+      },
+      {
+        "name": "Tractian",
+        "why": "Added 2026-12-01 from the Atlanta tech-employer sweep (Aneesh's Watch pick). Industrial maintenance AI with an Atlanta office. Dry run 2026-12-01: lever/tractian resolves but lists 0 jobs, so it likely posts elsewhere.",
+        "query": "\"Tractian\" Atlanta (\"support\" OR \"customer success\" OR \"implementation\" OR \"operations\")"
+      },
+      {
+        "name": "Airia",
+        "why": "Added 2026-12-01 from the Atlanta tech-employer sweep (Aneesh's Watch pick). Enterprise AI platform based in Atlanta. Dry run 2026-12-01: greenhouse/airia had 4 jobs and no US fit titles.",
+        "query": "\"Airia\" AI Atlanta (\"support\" OR \"customer success\" OR \"implementation\" OR \"deployment\")"
       }
     ],
     "last_monthly_run": "2026-10-01"
