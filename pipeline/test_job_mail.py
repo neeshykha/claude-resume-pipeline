@@ -46,6 +46,15 @@ def view(account):
 
 # ── queries ──
 q = JM.queries(TERMS, 4)
+ca = q["company_mail"]["job_account"]
+for cat in ("promotions", "social", "forums"):
+    check(f"-category:{cat}" in ca, f"company-mail query must skip the {cat} tab")
+check("-category:updates" not in ca, "company-mail query keeps Updates, where the job account files its mail")
+check("-in:sent" in ca and "-from:linkedin.com" in ca and "newer_than:3d" in ca,
+      "company-mail query must skip sent mail and LinkedIn, 3-day window")
+check("forwarded" not in q["company_mail"], "company-mail search is job account only")
+check(any(l.startswith("Step 0.5 CA") for l in JM.query_lines(4, CFG)),
+      "query_lines prints the company-mail search")
 jr = q["receipts"]["job_account"]
 for s in TERMS["receipt_senders"]:
     check(s in jr, f"job-account receipts query lost sender {s}")

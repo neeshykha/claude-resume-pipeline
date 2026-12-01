@@ -1778,3 +1778,34 @@ each, and the iCIMS cap (`ICIMS_MAX_POSTINGS`) went from 500 to 1,000, Workday's
 1,000 over 2,000: it reaches the page-12 role, and pages 21-36 of a board that size stay out
 of reach. The company behind that board then enrolled on its own board. Cases live in
 `pipeline/test_harvest_resurface.py`.
+
+## D67. Company-domain mail the filters missed
+
+A forwarding audit of Oct 8 to Nov 7 2026 found two rejections that never reached the
+pipeline (Oct 22 and Oct 28). Both companies wrote from their own domains,
+with subjects that no forwarding-filter phrase names. `job_mail_terms.json` copies those
+filters, so the job-account receipts query misses the same mail. The audit suggested a
+catch-all search of the job account's non-promotional mail, with the bodies read to
+classify it. Aneesh put that decision on the job-mail switch and said yes on 2026-12-01.
+
+What changed:
+
+- `job_mail.py` builds a `company_mail` query for the job account only. It skips the
+  promotions, social, and forums tabs, LinkedIn, the Indeed alerts, and sent mail, over 3
+  days, and prints it as `Step 0.5 CA`. There's no forwarded twin, because the forwarding
+  never carried this mail. The first draft also skipped Updates. A live check that day
+  returned nothing, because the job account files almost all of its incoming mail under
+  Updates (Primary was empty for 10 days). Without that exclusion the query returned about
+  69 threads over 3 days, most of them newsletters, Nextdoor, and receipts that item 1
+  already handles.
+- `daily_task_prompt.md` Step 0.5 item 1c runs it when the run reads the job account. It
+  skips threads that items 1 and 1b already returned. It reads at most 20 bodies, and only
+  for companies that already have a row. A rejection goes through `mark_outcome.py`. An
+  invite or a recruiter's question goes to the brief's alerts. Everything else is left alone.
+- `sender_check.py` is unchanged on purpose. A rejection from a company domain that isn't the
+  row's job-URL domain still moves nothing and shows up in alerts, so the widening makes these
+  visible without giving an unknown sender the power to move a row.
+
+The cost is a metadata listing of about 70 threads and a few body reads a run, since only
+companies that already have a row get a body read. If Promotions turns out to hide a real
+rejection, drop that exclusion too and say so here.

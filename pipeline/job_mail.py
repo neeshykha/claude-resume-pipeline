@@ -139,6 +139,16 @@ def queries(terms: dict, window_days: int) -> dict:
             "forwarded": f"{fwd} from:{li} newer_than:{window_days}d",
             "job_account": f"from:{li} -in:sent newer_than:{window_days}d",
         },
+        # Job account only (added 2026-12-01, D67): mail from a company's own domain with
+        # a subject no filter phrase names. Two rejections (2026-10-22 and 2026-10-28)
+        # reached neither the forwarding nor the receipts query above. Updates
+        # stays in: the job account files almost all incoming mail there (Primary was empty
+        # for 10 days when this was checked), so leaving it out returned nothing. The run
+        # reads a body only for a company that has a row.
+        "company_mail": {
+            "job_account": ("-category:promotions -category:social -category:forums "
+                            f"-from:{li} {indeed} -in:sent newer_than:3d"),
+        },
     }
 
 
@@ -440,6 +450,7 @@ def query_lines(window_days: int, cfg: dict | None = None) -> list[str]:
                       ("Step 1d-2", "linkedin_alerts")):
         lines.append(f"{step:<15}: forwarded    {q[key]['forwarded']}")
         lines.append(f"{'':<15}  job account  {q[key]['job_account']}")
+    lines.append(f"{'Step 0.5 CA':<15}: job account  {q['company_mail']['job_account']}")
     return lines
 
 
