@@ -18,7 +18,7 @@
         "notes": "KEPT ACTIVE 2026-09-03 when BuiltIn Remote was disabled for poll_builtin.py, because it is NOT fully subsumed. The feeder harvests companies and every lead needs harvest_ats.py to resolve a board; when no board resolves, the company is rejected as unpollable and any live role at it is lost. This dork surfaces the ROLE directly off builtin.com/job, so it still reaches exactly that class -- the RethinkFirst case (real tier1 Atlanta role, no resolvable board for three days) is the shape. Atlanta is also the higher-signal, lower-competition half by the same reasoning as the Atlanta Board Sweep, so the non-overlap is worth a rotation slot here and was not worth one for Remote. Left at frequency 'daily', which the 1c rotation already means 'about every 3 days'; websearch_rotation.py supports only daily/monthly, so do not invent a 'weekly' value. NOTE: this is a judgement call, not a measurement -- channel_stats.websearch aggregates all sources and carries no per-source attribution, so neither dork's yield is actually known. If per-source stats ever land, re-test whether this one earns its slot. Original notes: Atlanta tech companies, mid-size focus. Atlanta small company bonus (+20) applies for HQ Atlanta headcount <=200. Query broadened 2026-06-25 to include customer success + solutions engineer terms.",
         "status": "active",
         "frequency": "daily",
-        "last_run": "2026-11-27"
+        "last_run": "2026-12-02"
       },
       {
         "name": "BuiltIn Remote",
@@ -46,7 +46,7 @@
         "status": "active",
         "frequency": "daily",
         "scoring_notes": "Apply +20 AI bonus + tier2b_ai_wildcard title match (+18) = strong signal. Verify salary floor.",
-        "last_run": "2026-11-27"
+        "last_run": "2026-12-02"
       },
       {
         "name": "Ashby Boards - Target Roles",
@@ -62,7 +62,7 @@
         "notes": "Discovers Greenhouse-hosted companies off the watchlist. Same enroll guidance as Ashby: surface unfamiliar companies, verify board, add to watchlist. Added 2026-06-25. Broadened \"customer success manager\" -> \"customer success\" 2026-07-10 after Tailscale's Customer Success Engineer (Greenhouse, exact-phrase Tier-3 target title) was invisible to this query for missing the word-form variant -- same fix as Ashby's query already had. 'enablement' added 2026-07-13 after Superhuman's Partner Technical Enablement Manager (Tier-3 target title class, Remote US, $154K-200K) was invisible to all three board dorks — none carried an enablement term.",
         "status": "active",
         "frequency": "daily",
-        "last_run": "2026-11-27"
+        "last_run": "2026-12-02"
       },
       {
         "name": "Lever Boards - Target Roles",
@@ -134,7 +134,7 @@
         "notes": "Closes the Workday blind spot found 2026-07-02: a Crowe 'AI Enablement Manager' (Atlanta, Tier-2 title, salary in range) was invisible to the pipeline because board dorks only covered Ashby/Greenhouse/Lever and Crowe isn't watchlist material. Workday hosts the enterprise segment specifically. Individual myworkdayjobs.com pages are JS-rendered — do NOT WebFetch them; verify hits via the Workday CXS API instead (POST https://{host}/wday/cxs/{tenant}/{site}/jobs with searchText — see _workday_notes / verify_workday.py). Enroll recurring-fit companies onto the watchlist with wd_host/wd_tenant/wd_site.",
         "status": "active",
         "frequency": "daily",
-        "last_run": "2026-11-27"
+        "last_run": "2026-12-02"
       },
       {
         "name": "Passion Verticals (EV/Health/Agtech/SportsTech discovery)",
@@ -142,7 +142,7 @@
         "notes": "Vertical discovery for Aneesh's passion domains (see _scoring_config → passion_domains). Hits get the +10 passion bonus (under the +30 company cap). Unfamiliar companies with a Greenhouse/Ashby/Lever board go to the enrollment queue like any other discovery hit; passion-domain companies get the same sub-500 enrollment bias. 'sports technology'/'sports analytics'/'player tracking' added 2026-07-22 for the new sports_technology domain -- this targets companies with real CSM/TAM/implementation-shaped roles (e.g. Sportradar, Catapult, Trackman, Zebra Sports), not field-hardware-technician titles like Hawk-Eye Innovations' actual Atlanta postings, which are a genuinely different job function and don't clear the title-tier bar regardless of the passion bonus. 'solar', 'home energy', and 'battery storage' added 2026-09-14 on Aneesh's ask after he asked whether home-solar companies like Sunrun were covered: they already scored under electrification_ev (+10) but no discovery source named them, and the watchlist had no residential-solar company. Expect installer boards to be mostly sales and field crews; the fitting roles sit at the software, battery, and home-energy-management end.",
         "status": "active",
         "frequency": "daily",
-        "last_run": "2026-11-27"
+        "last_run": "2026-12-02"
       },
       {
         "name": "Industrial IoT / Physical-World Hardware (discovery only, no scoring bonus)",
@@ -150,7 +150,7 @@
         "notes": "Added 2026-07-18 after Aneesh described being drawn to physical-world/industrial-equipment sensing (anchor example: a sensor device on spinning machinery) — narrower than generic 'hardware' or 'wireless communication' on purpose, to avoid pulling in consumer telecom/carrier noise or double-counting his existing consumer-IoT background (First Alert/Newell/Luma), which already scores normally via keyword overlap. A plain (non-site-scoped) version of this query was tested first and returned mostly generic aggregator category pages (ZipRecruiter/Indeed/SimplyHired), not enrollable individual companies -- switched to the ATS-host-scoped pattern (same shape as the Ashby/Greenhouse/Lever 'Boards - Target Roles' sources) since that's what actually surfaces live individual postings; first live run found AssetWatch (industrial condition-monitoring platform), Advanced Technology Services, and ANYbotics (industrial robotics/predictive maintenance). UNLIKE the Passion Verticals source above, this is discovery/enrollment-only: hits get NO passion-domain scoring bonus (Aneesh explicitly deferred that decision -- see memory user_profile.md 'Open item, deliberately deferred'). Companies surfaced here go through the normal enrollment verification and are scored on the standard rubric like any other company -- no bonus, no special treatment, just a wider discovery net. Do not add a passion_domains entry for this vertical unless Aneesh explicitly asks. RESOLVED 2026-09-08, and the answer was NOT a passion domain: asked directly (prompted by Seeq's Technical Account Manager, which scored 76 with zero company bonus against a real fit), Aneesh chose to score this vertical with the EXISTING IoT company-level bonus (+15) instead. So this source stays discovery-only and passion-domain-free exactly as written, and the lift arrives through the IoT line of the Step 2c rubric at scoring time. Apply it the way Samsara and Axon already do: leave score_bonus at 0, write the +15 as a SCORING NOTE in bonus_reason, and remember it counts toward the +30 company cap.",
         "status": "active",
         "frequency": "daily",
-        "last_run": "2026-11-27"
+        "last_run": "2026-12-02"
       },
       {
         "name": "PropTech / Resident Experience (vertical discovery)",
@@ -306,7 +306,7 @@
         "name": "Delta Air Lines",
         "why": "Atlanta HQ and a personal-interest employer for Aneesh (SkyMiles/Medallion loyalty). Uses Avature, which the poller does not speak. Target its tech/digital org, not airport operations.",
         "query": "site:delta.avature.net OR site:jobs.delta.com (\"customer experience\" OR \"technical\" OR \"operations manager\" OR \"customer success\") technology",
-        "last_checked": "2026-11-26",
+        "last_checked": "2026-12-02",
         "last_hit": "2026-11-26 (direct read of the board): stretch only: ITSM Change Enablement and Adoption Lead (JobDetail 34154); Product Owner, Digital Self-Service Products (34729).",
         "careers_url": "https://delta.avature.net/en_US/careers"
       },
@@ -314,7 +314,7 @@
         "name": "Electrify America",
         "why": "EV charging, a stated passion domain. Confirmed 2026-07-06 to have no Greenhouse/Ashby/Lever/Workday board.",
         "query": "\"Electrify America\" careers (\"customer success\" OR \"technical account manager\" OR \"support operations\" OR \"implementation\")",
-        "last_checked": "2026-11-26",
+        "last_checked": "2026-12-02",
         "last_hit": "2026-11-26 (direct read of the board): no fit; 7 openings, none support or CX.",
         "careers_url": "https://jobs.volkswagen-group.com/Electrify_America/search"
       },
@@ -322,7 +322,7 @@
         "name": "Georgia-Pacific",
         "why": "Industrial lane (2026-10-10), weekly. Atlanta HQ. Posts on Koch's shared Avature board (koch.avature.net), which the poller does not speak; rejected as unpollable 2026-09-16. The link is the Georgia-Pacific company filter; most Koch postings print no pay and the board shows no posting date. Any hit is a Step 3.6 lane candidate, not a Step 2 pick.",
         "query": "site:koch.avature.net OR site:kochinc.com \"Georgia-Pacific\" Atlanta (\"business systems\" OR \"CRM\" OR \"customer experience\" OR \"customer operations\" OR \"support\")",
-        "last_checked": "2026-11-26",
+        "last_checked": "2026-12-02",
         "last_hit": "2026-11-26 (direct read of the board): no fit on the Koch board; plant and manufacturing roles.",
         "careers_url": "https://koch.avature.net/en_US/careers/SearchJobs/?732=6299",
         "lane": "industrial"
@@ -5011,7 +5011,9 @@
       "score_bonus": 30,
       "bonus_reason": "AI/ML platform + developer/infra tooling (+30, already at the company-bonus cap) -- the product is an AI-native code editor, so it is genuinely both verticals rather than one with a keyword accident. Classified 2026-08-24.",
       "headcount_band": "201-500",
-      "board_status": "404_seen_2026-12-01"
+      "board_status": "404_confirmed",
+      "recheck_after": "2026-12-09",
+      "board_status_note": "2026-12-02: second 404 (first seen 2026-12-01); confirmed, recheck in 7 days."
     },
     {
       "name": "Oura",
@@ -6249,7 +6251,8 @@
       "enrolled_via": "the 2026-09-11 careers-page sweep (horizon-builds run 03, Milestone 5): board read off the careers page (https://www.pendo.io/careers/), verified live via the greenhouse API",
       "reason": "Enrolled from the 2026-09-11 careers-page sweep (horizon-builds run 03, Milestone 5): the company's own careers page (https://www.pendo.io/careers/) links this board, which the name-variant harvest could not derive. Board verified live (21 jobs) with 1 fit-titles at harvest time (1 tier3(location-gated)), e.g. 'Senior Pre- & Post-Sales Customer Engineer, Enterprise' [San Francisco, CA / Seattle, WA / Denver]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty. Supersedes the 2026-08-10 rejection, which was tagged unpollable=true and read: No board resolved from deterministic name-variant slugs across Greenhouse/Ashby/Lever/Workable. May still be pollable under a non-obvious slug or on Workday: worth one manual site:myworkdayjobs.com search if the company matters. UPDATE 2026-08-18 (unpollable-backlog sweep): targeted site:myworkdayjobs.com search found no tenant. Confirmed no supported ATS exists, not just an unresolved slug guess. Announced Agent Analytics (measures in-house and third-party AI agents against product behavior) on 2025-06-17, per pendo.io/news; the most direct analog to Mixpanel's Agent Intelligence among enrolled companies. Priority raised to high on 2026-10-10 in the agent-monitoring sweep (Aneesh's ask).",
       "score_bonus": 20,
-      "bonus_reason": "Developer/infra tooling (+20, classified 2026-09-17). Product analytics and in-app guidance platform installed as an SDK and used by product and engineering teams to instrument and measure their own software: a data platform in the tooling sense."
+      "bonus_reason": "Developer/infra tooling (+20, classified 2026-09-17). Product analytics and in-app guidance platform installed as an SDK and used by product and engineering teams to instrument and measure their own software: a data platform in the tooling sense.",
+      "headcount_band": "501-2000"
     },
     {
       "name": "RaceTrac",
@@ -8007,7 +8010,9 @@
       "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (7 jobs) with 1 fit-titles at harvest time (1 tier2), e.g. 'AI Deployment Strategist' [Remote San Francisco Bay Area]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty.",
       "score_bonus": 20,
       "bonus_reason": "Developer/infra tooling (+20): internal-tools and app platform for engineering teams; AI features sit on a tooling product (classified 2026-11-25)",
-      "board_status": "404_seen_2026-12-01"
+      "board_status": "404_confirmed",
+      "recheck_after": "2026-12-09",
+      "board_status_note": "2026-12-02: second 404 (first seen 2026-12-01); confirmed, recheck in 7 days."
     },
     {
       "name": "Comet",
@@ -8378,8 +8383,9 @@
       "priority": "low",
       "enrolled_date": "2026-10-09",
       "enrolled_via": "harvest_ats.py automated slug resolution",
-      "needs_vertical_classification": true,
-      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (1 jobs) with 1 fit-titles at harvest time (1 tier3(location-gated)), e.g. 'Client Success Manager' [Remote United States]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (1 jobs) with 1 fit-titles at harvest time (1 tier3(location-gated)), e.g. 'Client Success Manager' [Remote United States]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty.",
+      "score_bonus": 0,
+      "bonus_reason": "Neither (0): CRM and marketing software for aesthetic and cosmetic clinics, vertical SaaS, not AI-native or tooling. Classified 2026-12-02."
     },
     {
       "name": "PQShield",
@@ -8388,8 +8394,9 @@
       "priority": "low",
       "enrolled_date": "2026-10-09",
       "enrolled_via": "harvest_ats.py automated slug resolution",
-      "needs_vertical_classification": true,
-      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (9 jobs) with 1 fit-titles at harvest time (1 tier2c), e.g. 'Revenue Operations Manager' [Remote (within our current locations); U]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (9 jobs) with 1 fit-titles at harvest time (1 tier2c), e.g. 'Revenue Operations Manager' [Remote (within our current locations); U]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty.",
+      "score_bonus": 20,
+      "bonus_reason": "Developer/infra tooling (+20): post-quantum cryptography IP and libraries sold to chip and software makers (security tooling). Classified 2026-12-02."
     },
     {
       "name": "Paperless Parts",
@@ -8398,8 +8405,9 @@
       "priority": "low",
       "enrolled_date": "2026-10-09",
       "enrolled_via": "harvest_ats.py automated slug resolution",
-      "needs_vertical_classification": true,
-      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (15 jobs) with 3 fit-titles at harvest time (3 tier2), e.g. 'Director, Customer Experience Operations' [Boston, MA]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (15 jobs) with 3 fit-titles at harvest time (3 tier2), e.g. 'Director, Customer Experience Operations' [Boston, MA]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty.",
+      "score_bonus": 0,
+      "bonus_reason": "Neither (0): quoting and estimating software for custom manufacturers, vertical SaaS, not AI-native or tooling. Classified 2026-12-02."
     },
     {
       "name": "Impiricus",
@@ -9718,7 +9726,8 @@
       "enrolled_date": "2026-11-09",
       "enrolled_via": "harvest_ats.py automated slug resolution",
       "needs_vertical_classification": true,
-      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (7 jobs, newest posting 2026-10-01) with 1 fit-titles at harvest time (1 tier2), e.g. 'Technical Project Manager' [United States]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (7 jobs, newest posting 2026-10-01) with 1 fit-titles at harvest time (1 tier2), e.g. 'Technical Project Manager' [United States]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty.",
+      "board_status": "404_seen_2026-12-02"
     },
     {
       "name": "ShopMy",
@@ -10504,6 +10513,36 @@
       "enrolled_via": "harvest_ats.py automated slug resolution",
       "needs_vertical_classification": true,
       "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (7 jobs, newest posting 2026-11-13) with 1 fit-titles at harvest time (1 tier2), e.g. 'Head of Customer Success ' [United States]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+    },
+    {
+      "name": "Nearform",
+      "ats": "greenhouse",
+      "slug": "nearform",
+      "priority": "low",
+      "enrolled_date": "2026-12-02",
+      "enrolled_via": "harvest_ats.py automated slug resolution",
+      "needs_vertical_classification": true,
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (23 jobs, newest posting 2026-11-05) with 1 fit-titles at harvest time (1 tier2), e.g. 'Forward Deployed Strategist ' [United States]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+    },
+    {
+      "name": "FEDlogic",
+      "ats": "rippling",
+      "slug": "fedlogic",
+      "priority": "low",
+      "enrolled_date": "2026-12-02",
+      "enrolled_via": "harvest_ats.py automated slug resolution",
+      "needs_vertical_classification": true,
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (4 jobs; no posting dates read, so the frozen-board check did not run) with 1 fit-titles at harvest time (1 tier3(location-gated)), e.g. 'Client Success Manager ' [Remote (United States)]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+    },
+    {
+      "name": "SpaceX",
+      "ats": "greenhouse",
+      "slug": "spacex",
+      "priority": "low",
+      "enrolled_date": "2026-12-02",
+      "enrolled_via": "harvest_ats.py automated slug resolution",
+      "needs_vertical_classification": true,
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (3282 jobs, newest posting 2026-12-02) with 9 fit-titles at harvest time (1 tier1, 8 tier2), e.g. 'AI Deployment Manager' [San Francisco, CA]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
     }
   ]
 }

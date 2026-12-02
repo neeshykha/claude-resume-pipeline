@@ -5686,6 +5686,33 @@
       "via": "harvest_ats.py",
       "source": "BuiltIn directory",
       "first_seen": "2026-12-01"
+    },
+    {
+      "name": "Nearform",
+      "ats": "greenhouse",
+      "slug": "nearform",
+      "enrolled_date": "2026-12-02",
+      "via": "harvest_ats.py",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "FEDlogic",
+      "ats": "rippling",
+      "slug": "fedlogic",
+      "enrolled_date": "2026-12-02",
+      "via": "harvest_ats.py",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "SpaceX",
+      "ats": "greenhouse",
+      "slug": "spacex",
+      "enrolled_date": "2026-12-02",
+      "via": "harvest_ats.py",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-02"
     }
   ],
   "rejected": [
@@ -6862,17 +6889,6 @@
       "weekly_report_surfaced_date": "2026-08-31"
     },
     {
-      "name": "Deloitte",
-      "ats": null,
-      "slug": null,
-      "rejected_date": "2026-08-03",
-      "reason": "No board resolved from deterministic name-variant slugs across Greenhouse/Ashby/Lever/Workable. May still be pollable under a non-obvious slug or on Workday: worth one manual site:myworkdayjobs.com search if the company matters. UPDATE 2026-08-18 (unpollable-backlog sweep): targeted site:myworkdayjobs.com search found no tenant. Confirmed no supported ATS exists, not just an unresolved slug guess.",
-      "recheck_if_resurfaced": true,
-      "unpollable": true,
-      "weekly_report_surfaced": true,
-      "weekly_report_surfaced_date": "2026-08-31"
-    },
-    {
       "name": "Avanos Medical",
       "ats": null,
       "slug": null,
@@ -7074,20 +7090,6 @@
       "manual_review_surfaced": true,
       "unpollable": true,
       "sweep_checked_2026_08_28": true,
-      "weekly_report_surfaced": true,
-      "weekly_report_surfaced_date": "2026-08-31"
-    },
-    {
-      "name": "Euna Solutions",
-      "ats": null,
-      "slug": null,
-      "rejected_date": "2026-08-04",
-      "reason": "No board resolved from deterministic name-variant slugs across Greenhouse/Ashby/Lever/Workable/Workday. Follow-up WebSearch across all ATS hosts found no Euna Solutions-hosted board.",
-      "recheck_if_resurfaced": true,
-      "manual_review": true,
-      "manual_review_why": "Implementation Manager (Grants), Atlanta, GA (Hybrid) -- tier2 title match at a confirmed Atlanta location.",
-      "manual_review_surfaced": true,
-      "unpollable": true,
       "weekly_report_surfaced": true,
       "weekly_report_surfaced_date": "2026-08-31"
     },
@@ -8255,19 +8257,6 @@
       "unpollable": true,
       "source": "LinkedIn alert",
       "first_seen": "2026-08-20",
-      "source_backfilled": "git-replay"
-    },
-    {
-      "name": "Avalara",
-      "ats": null,
-      "slug": null,
-      "rejected_date": "2026-08-21",
-      "known_live_fit_roles_2026_08_21": "Business Systems Analyst - AI Automation (Remote US, careers.avalara.com/careers-home/jobs/16932) and AI GTM Systems Engineer (US). Surfaced by a LinkedIn push notification to Aneesh, not by any pipeline channel.",
-      "reason": "No board resolved from deterministic name-variant slugs across Greenhouse/Ashby/Lever/Workable. RESOLVED SAME DAY (2026-08-21), do not re-run the suggested search: the site:myworkdayjobs.com fallback WAS run and failed in the platform-vendor pattern, returning only Avalara's CUSTOMERS hiring for Avalara tax-software skills (Logicalis, Global Partners, Zillow, Inmar) rather than an Avalara tenant. Third confirmation of that pattern in one day, after AppFolio and Yardi. Avalara's real board is careers.avalara.com, served by CareerPuck (app.careerpuck.com/job-board/avalara). Five candidate CareerPuck JSON endpoints were probed and all returned a ~2KB HTML SPA shell with no job data, so this is not a quick new ATS integration. Avalara is genuinely unpollable for now. Revisit only if CareerPuck's internal API is identified, which would unlock every company on that platform at once rather than just this one.",
-      "recheck_if_resurfaced": true,
-      "unpollable": true,
-      "source": "LinkedIn alert",
-      "first_seen": "2026-08-21",
       "source_backfilled": "git-replay"
     },
     {
@@ -15699,26 +15688,6 @@
       "superseded_note": "Supersedes the 2026-09-18 record: UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 15 probe(s) were refused with HTTP 429 even after one r..."
     },
     {
-      "name": "PAR Technology",
-      "ats": null,
-      "slug": null,
-      "rejected_date": "2026-09-28",
-      "reason": "No board resolved: no deterministic name-variant slug matched Greenhouse/Ashby/Lever/Workable/Pinpoint/Rippling/JazzHR/SmartRecruiters; no Workday tenant answered; no Comeet widget was found on a name-derived careers page. May still be pollable under a non-obvious slug, on a careers page this script could not guess the domain of, or on an ATS with no adapter yet (Paylocity boards are GUID-addressed and can never be auto-resolved). Worth one manual look at the company's own careers page if the company matters.",
-      "recheck_if_resurfaced": true,
-      "unpollable": true,
-      "source": "LinkedIn alert",
-      "first_seen": "2026-09-18",
-      "manual_review": true,
-      "manual_review_why": "Associate Technical Account Manager [Georgia, United States] -- tier2 title, Atlanta; LinkedIn job 4465768883",
-      "card_title": "Associate Technical Account Manager",
-      "card_job_id": "4465768883",
-      "card_url": "https://www.linkedin.com/jobs/view/4465768883/",
-      "superseded_note": "Supersedes the 2026-09-18 record: UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 20 probe(s) were refused with HTTP 429 even after one r...",
-      "manual_review_surfaced": true,
-      "weekly_report_surfaced": true,
-      "weekly_report_surfaced_date": "2026-10-01"
-    },
-    {
       "name": "Pillr Health",
       "ats": null,
       "slug": null,
@@ -18534,25 +18503,6 @@
       "manual_review_surfaced": true,
       "weekly_report_surfaced": true,
       "weekly_report_surfaced_date": "2026-10-08"
-    },
-    {
-      "name": "ALTOUR",
-      "ats": null,
-      "slug": null,
-      "rejected_date": "2026-10-05",
-      "reason": "UNRESOLVED ON TIMEOUT, not on evidence. The probe walk hit the 60s per-company wall-clock cap after 60s, during the Workday tenant walk, so the remaining probes never ran and nothing is known about whether this company has a board. Typical cause: a Workday tenant that resolves but matches none of the site names tried, which costs the full 5-host walk. Cheap next step is a targeted re-run (--names \"ALTOUR\" --budget-seconds 300), NOT a manual site:myworkdayjobs.com search. 4 probe(s) were rate-limited (HTTP 429) and never answered (workable x4), so a board at one of those addresses was not ruled out.",
-      "recheck_if_resurfaced": true,
-      "unpollable": false,
-      "timed_out": true,
-      "manual_review": true,
-      "manual_review_why": "Manager, GDS Automation & Support [United States] -- tier2c title, US (unspecified); LinkedIn job 4475003889",
-      "card_title": "Manager, GDS Automation & Support",
-      "card_job_id": "4475003889",
-      "card_url": "https://www.linkedin.com/jobs/view/4475003889/",
-      "source": "LinkedIn alert",
-      "first_seen": "2026-10-05",
-      "manual_review_surfaced": true,
-      "manual_review_surfaced_via": "bulk clear 2026-10-20, never shown: his call on the 10-19 run's 78-reject question"
     },
     {
       "name": "Arclin",
@@ -35718,6 +35668,444 @@
       "resurfaced_recheck": "2026-12-01",
       "manual_review_surfaced": true,
       "superseded_note": "Supersedes the 2026-10-08 rejection, which carried unpollable=true: the flag that stops a company being re-checked and that feeds the weekly unpollable punch list. This probe reached a different verdict, so that claim is FALSIFIED, not merely stale. It read: No board resolved: no deterministic name-variant slug matched Greenhouse/Ashby/Lever/Workable/Pinpoint/Rippling/JazzHR/iCIMS/Gem/SmartRecrui..."
+    },
+    {
+      "name": "Anyscale",
+      "ats": "ashby",
+      "slug": "anyscale",
+      "rejected_date": "2026-12-02",
+      "reason": "Board resolves and is live (23 jobs) but ZERO qualifying fit-titles at harvest time: no tier1/tier2/tier2c anywhere US-reachable, and no tier3 in Atlanta or remote-US. Rejected on fit-space, not pollability -- recheck if the company resurfaces. NOTE: a tier3 role outside Atlanta/remote-US does NOT qualify, so this company may still have a Boston or SF CSM open; that is intended.",
+      "recheck_if_resurfaced": true,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "Deloitte",
+      "ats": "workable",
+      "slug": "deloitte",
+      "rejected_date": "2026-12-02",
+      "reason": "Board RESOLVED at workable/deloitte but returned ZERO jobs, so there was nothing to score. This is NOT an unpollable company and a manual site: search will not help: the slug is known and re-checking costs one API call. Either the board is between postings or the company has paused hiring. Recheck on any resurfacing and enroll directly if it has repopulated. (Slugs that resolved empty: workable/deloitte.) 3 probe(s) were rate-limited (HTTP 429) and never answered (workable x2, workday x1), so a board at one of those addresses was not ruled out.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/deloittehq",
+        "workable/deloitteinc",
+        "workday/deloitte"
+      ],
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-02",
+      "resurfaced_recheck": "2026-12-02",
+      "superseded_note": "Supersedes the 2026-08-03 rejection, which carried unpollable=true: the flag that stops a company being re-checked and that feeds the weekly unpollable punch list. This probe resolved workable/deloitte, so that claim is FALSIFIED, not merely stale. It read: No board resolved from deterministic name-variant slugs across Greenhouse/Ashby/Lever/Workable. May still be pollable under a non-obvious sl..."
+    },
+    {
+      "name": "ALTOUR",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON TIMEOUT, not on evidence. The probe walk hit the 60s per-company wall-clock cap after 60s, during the Workday tenant walk, so the remaining probes never ran and nothing is known about whether this company has a board. Typical cause: a Workday tenant that resolves but matches none of the site names tried, which costs the full 5-host walk. Cheap next step is a targeted re-run (--names \"ALTOUR\" --budget-seconds 300), NOT a manual site:myworkdayjobs.com search. 4 probe(s) were rate-limited (HTTP 429) and never answered (workable x4), so a board at one of those addresses was not ruled out.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "timed_out": true,
+      "manual_review": true,
+      "manual_review_why": "Manager, GDS Automation & Support [United States] -- tier2c title, US (unspecified); LinkedIn job 4496526527",
+      "card_title": "Manager, GDS Automation & Support",
+      "card_job_id": "4496526527",
+      "card_url": "https://www.linkedin.com/jobs/view/4496526527/",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-10-05",
+      "resurfaced_recheck": "2026-12-02",
+      "manual_review_surfaced": true,
+      "superseded_note": "Supersedes the 2026-10-05 record: UNRESOLVED ON TIMEOUT, not on evidence. The probe walk hit the 60s per-company wall-clock cap after 60s, during the Workday tenant walk, so..."
+    },
+    {
+      "name": "Andon Labs",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 4 probe(s) were refused with HTTP 429 even after one retry (workable x4), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"Andon Labs\"), NOT a manual search. Throttled: workable/andonlabs, workable/andon-labs, workable/andon, workable/andonlabsio.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/andonlabs",
+        "workable/andon-labs",
+        "workable/andon",
+        "workable/andonlabsio"
+      ],
+      "source": "80K Hours Algolia API",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "AudienceView",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 4 probe(s) were refused with HTTP 429 even after one retry (workable x4), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"AudienceView\"), NOT a manual search. Throttled: workable/audienceview, workable/audienceviewio, workable/audienceviewhq, workable/audienceviewinc.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/audienceview",
+        "workable/audienceviewio",
+        "workable/audienceviewhq",
+        "workable/audienceviewinc"
+      ],
+      "source": "BuiltIn directory",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "Benetech",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 5 probe(s) were refused with HTTP 429 even after one retry (workable x4, workday x1), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"Benetech\"), NOT a manual search. Throttled: workable/benetech, workable/benetechio, workable/benetechhq, workable/benetechinc, workday/benetech.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/benetech",
+        "workable/benetechio",
+        "workable/benetechhq",
+        "workable/benetechinc",
+        "workday/benetech"
+      ],
+      "source": "BuiltIn directory",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "Health Choice Network",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 5 probe(s) were refused with HTTP 429 even after one retry (workable x4, workday x1), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"Health Choice Network\"), NOT a manual search. Throttled: workable/healthchoicenetwork, workable/health-choice-network, workable/healthchoicenetworkio, workable/healthchoicenetworkhq, workday/healthchoicenetwork.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/healthchoicenetwork",
+        "workable/health-choice-network",
+        "workable/healthchoicenetworkio",
+        "workable/healthchoicenetworkhq",
+        "workday/healthchoicenetwork"
+      ],
+      "source": "BuiltIn directory",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "Traction Rec",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 5 probe(s) were refused with HTTP 429 even after one retry (workable x4, workday x1), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"Traction Rec\"), NOT a manual search. Throttled: workable/tractionrec, workable/traction-rec, workable/tractionrecio, workable/tractionrechq, workday/tractionrec.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/tractionrec",
+        "workable/traction-rec",
+        "workable/tractionrecio",
+        "workable/tractionrechq",
+        "workday/tractionrec"
+      ],
+      "source": "BuiltIn directory",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "VIGILINT",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 4 probe(s) were refused with HTTP 429 even after one retry (workable x4), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"VIGILINT\"), NOT a manual search. Throttled: workable/vigilint, workable/vigilintio, workable/vigilinthq, workable/vigilintinc.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/vigilint",
+        "workable/vigilintio",
+        "workable/vigilinthq",
+        "workable/vigilintinc"
+      ],
+      "source": "BuiltIn directory",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "NOVEC",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 4 probe(s) were refused with HTTP 429 even after one retry (workable x4), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"NOVEC\"), NOT a manual search. Throttled: workable/novec, workable/novecio, workable/novechq, workable/novecinc.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/novec",
+        "workable/novecio",
+        "workable/novechq",
+        "workable/novecinc"
+      ],
+      "card_title": "Manager, Customer Operations and Experience",
+      "card_job_id": "4496231107",
+      "card_url": "https://www.linkedin.com/jobs/view/4496231107/",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "Creative Artists Agency",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 6 probe(s) were refused with HTTP 429 even after one retry (workable x4, workday x2), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"Creative Artists Agency\"), NOT a manual search. Throttled: workable/creativeartistsagency, workable/creative-artists-agency, workable/creativeartistsagencyio, workable/creativeartistsagencyhq, workday/creativeartistsagency, workday/creative.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/creativeartistsagency",
+        "workable/creative-artists-agency",
+        "workable/creativeartistsagencyio",
+        "workable/creativeartistsagencyhq",
+        "workday/creativeartistsagency",
+        "workday/creative"
+      ],
+      "card_title": "Head of Product Operations and Support",
+      "card_job_id": "4443997660",
+      "card_url": "https://www.linkedin.com/jobs/view/4443997660/",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "HPM Building Supply",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 5 probe(s) were refused with HTTP 429 even after one retry (workable x4, workday x1), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"HPM Building Supply\"), NOT a manual search. Throttled: workable/hpmbuildingsupply, workable/hpm-building-supply, workable/hpmbuildingsupplyio, workable/hpmbuildingsupplyhq, workday/hpm.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/hpmbuildingsupply",
+        "workable/hpm-building-supply",
+        "workable/hpmbuildingsupplyio",
+        "workable/hpmbuildingsupplyhq",
+        "workday/hpm"
+      ],
+      "card_title": "Director of BisTrack",
+      "card_job_id": "4496096271",
+      "card_url": "https://www.linkedin.com/jobs/view/4496096271/",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "Promera",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 5 probe(s) were refused with HTTP 429 even after one retry (workable x4, workday x1), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"Promera\"), NOT a manual search. Throttled: workable/promera, workable/promeraio, workable/promerahq, workable/promerainc, workday/promera.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/promera",
+        "workable/promeraio",
+        "workable/promerahq",
+        "workable/promerainc",
+        "workday/promera"
+      ],
+      "card_title": "Branch Manager",
+      "card_job_id": "4496515659",
+      "card_url": "https://www.linkedin.com/jobs/view/4496515659/",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "REPAY - Realtime Electronic Payments",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 4 probe(s) were refused with HTTP 429 even after one retry (workable x4), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"REPAY - Realtime Electronic Payments\"), NOT a manual search. Throttled: workable/repayrealtimeelectronicpayments, workable/repay-realtime-electronic-payments, workable/repayrealtimeelectronicpaymentsio, workable/repayrealtimeelectronicpaymentshq.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/repayrealtimeelectronicpayments",
+        "workable/repay-realtime-electronic-payments",
+        "workable/repayrealtimeelectronicpaymentsio",
+        "workable/repayrealtimeelectronicpaymentshq"
+      ],
+      "card_title": "Tactical Operations Lead, MPI",
+      "card_job_id": "4432733044",
+      "card_url": "https://www.linkedin.com/jobs/view/4432733044/",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "AccruePartners",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 5 probe(s) were refused with HTTP 429 even after one retry (workable x4, workday x1), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"AccruePartners\"), NOT a manual search. Throttled: workable/accruepartners, workable/accruepartnersio, workable/accruepartnershq, workable/accruepartnersinc, workday/accruepartners.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/accruepartners",
+        "workable/accruepartnersio",
+        "workable/accruepartnershq",
+        "workable/accruepartnersinc",
+        "workday/accruepartners"
+      ],
+      "card_title": "AI Enablement Lead",
+      "card_job_id": "4496203148",
+      "card_url": "https://www.linkedin.com/jobs/view/4496203148/",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "Goldman Sachs",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 5 probe(s) were refused with HTTP 429 even after one retry (workable x4, workday x1), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"Goldman Sachs\"), NOT a manual search. Throttled: workable/goldmansachs, workable/goldman-sachs, workable/goldmansachsio, workable/goldmansachshq, workday/goldman.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/goldmansachs",
+        "workable/goldman-sachs",
+        "workable/goldmansachsio",
+        "workable/goldmansachshq",
+        "workday/goldman"
+      ],
+      "card_title": "AWM, GS Ayco Workplace Advisory Solutions, Relationship Manager - Vice President, Atlanta, GA",
+      "card_job_id": "4435240257",
+      "card_url": "https://www.linkedin.com/jobs/view/4435240257/",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "Kuehne+Nagel",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 5 probe(s) were refused with HTTP 429 even after one retry (workable x4, workday x1), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"Kuehne+Nagel\"), NOT a manual search. Throttled: workable/kuehnenagel, workable/kuehne-nagel, workable/kuehnenagelio, workable/kuehnenagelhq, workday/kuehne.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/kuehnenagel",
+        "workable/kuehne-nagel",
+        "workable/kuehnenagelio",
+        "workable/kuehnenagelhq",
+        "workday/kuehne"
+      ],
+      "card_title": "Sea Logistics Operational Key Account Manager",
+      "card_job_id": "4472092993",
+      "card_url": "https://www.linkedin.com/jobs/view/4472092993/",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "Edelman",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 4 probe(s) were refused with HTTP 429 even after one retry (workable x4), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"Edelman\"), NOT a manual search. Throttled: workable/edelman, workable/edelmanio, workable/edelmanhq, workable/edelmaninc.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/edelman",
+        "workable/edelmanio",
+        "workable/edelmanhq",
+        "workable/edelmaninc"
+      ],
+      "card_title": "Solutions Lead, AI Transformation",
+      "card_job_id": "4488765212",
+      "card_url": "https://www.linkedin.com/jobs/view/4488765212/",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-02"
+    },
+    {
+      "name": "Avalara",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 5 probe(s) were refused with HTTP 429 even after one retry (workable x4, workday x1), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"Avalara\"), NOT a manual search. Throttled: workable/avalara, workable/avalaraio, workable/avalarahq, workable/avalarainc, workday/avalara.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/avalara",
+        "workable/avalaraio",
+        "workable/avalarahq",
+        "workable/avalarainc",
+        "workday/avalara"
+      ],
+      "manual_review": true,
+      "manual_review_why": "Head of Operations (Support & Onboarding), Avalara Micro and Emerging Business [United States] -- tier1 title, US (unspecified); LinkedIn job 4480505994",
+      "card_title": "Head of Operations (Support & Onboarding), Avalara Micro and Emerging Business",
+      "card_job_id": "4480505994",
+      "card_url": "https://www.linkedin.com/jobs/view/4480505994/",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-08-21",
+      "resurfaced_recheck": "2026-12-02",
+      "superseded_note": "Supersedes the 2026-08-21 rejection, which carried unpollable=true: the flag that stops a company being re-checked and that feeds the weekly unpollable punch list. This probe reached a different verdict, so that claim is FALSIFIED, not merely stale. It read: No board resolved from deterministic name-variant slugs across Greenhouse/Ashby/Lever/Workable. RESOLVED SAME DAY (2026-08-21), do not re-ru..."
+    },
+    {
+      "name": "Euna Solutions",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 6 probe(s) were refused with HTTP 429 even after one retry (workable x4, workday x2), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"Euna Solutions\"), NOT a manual search. Throttled: workable/eunasolutions, workable/euna-solutions, workable/eunasolutionsio, workable/eunasolutionshq, workday/eunasolutions, workday/euna.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/eunasolutions",
+        "workable/euna-solutions",
+        "workable/eunasolutionsio",
+        "workable/eunasolutionshq",
+        "workday/eunasolutions",
+        "workday/euna"
+      ],
+      "manual_review": true,
+      "manual_review_why": "Sr. Implementation Manager - Grants [Atlanta, GA] -- tier2 title, Atlanta; LinkedIn job 4463142311",
+      "card_title": "Sr. Implementation Manager - Grants",
+      "card_job_id": "4463142311",
+      "card_url": "https://www.linkedin.com/jobs/view/4463142311/",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-02",
+      "resurfaced_recheck": "2026-12-02",
+      "manual_review_surfaced": true,
+      "superseded_note": "Supersedes the 2026-08-04 rejection, which carried unpollable=true: the flag that stops a company being re-checked and that feeds the weekly unpollable punch list. This probe reached a different verdict, so that claim is FALSIFIED, not merely stale. It read: No board resolved from deterministic name-variant slugs across Greenhouse/Ashby/Lever/Workable/Workday. Follow-up WebSearch across all ATS h..."
+    },
+    {
+      "name": "PAR Technology",
+      "ats": null,
+      "slug": null,
+      "rejected_date": "2026-12-02",
+      "reason": "UNRESOLVED ON RATE LIMIT, not on evidence. No probe that answered found a board, but 6 probe(s) were refused with HTTP 429 even after one retry (workable x4, workday x2), so nothing is known about a board at those addresses. This is NOT an unpollable company. Cheap next step is a targeted re-run later (--names \"PAR Technology\"), NOT a manual search. Throttled: workable/partechnology, workable/par-technology, workable/par, workable/partechnologyio, workday/partechnology, workday/par.",
+      "recheck_if_resurfaced": true,
+      "unpollable": false,
+      "throttled": true,
+      "throttled_probes": [
+        "workable/partechnology",
+        "workable/par-technology",
+        "workable/par",
+        "workable/partechnologyio",
+        "workday/partechnology",
+        "workday/par"
+      ],
+      "manual_review": true,
+      "manual_review_why": "Technical Account Manager [Georgia, United States] -- tier2 title, Atlanta; LinkedIn job 4479644024",
+      "card_title": "Technical Account Manager",
+      "card_job_id": "4479644024",
+      "card_url": "https://www.linkedin.com/jobs/view/4479644024/",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-09-18",
+      "resurfaced_recheck": "2026-12-02",
+      "manual_review_surfaced": true,
+      "superseded_note": "Supersedes the 2026-09-28 rejection, which carried unpollable=true: the flag that stops a company being re-checked and that feeds the weekly unpollable punch list. This probe reached a different verdict, so that claim is FALSIFIED, not merely stale. It read: No board resolved: no deterministic name-variant slug matched Greenhouse/Ashby/Lever/Workable/Pinpoint/Rippling/JazzHR/SmartRecruiters; no W..."
     }
   ]
 }
