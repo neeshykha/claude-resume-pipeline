@@ -96,6 +96,76 @@ def watchlist_skipped_and_overflow_deferred():
     return ok, (_ids(picked), _ids(deferred), skipped)
 
 
+# Pacer (2026-12-01): reads spaced DELAY apart, a 429 waits BACKOFF and retries the same id,
+# and the walk stops after RETRIES 429s in a row or when the budget runs out. A fake clock
+# and a scripted fetch stand in for the network, so nothing here sleeps.
+class _Clock:
+    def __init__(self):
+        self.t = 0.0
+        self.slept = []
+
+    def now(self):
+        return self.t
+
+    def sleep(self, s):
+        self.slept.append(round(s, 1))
+        self.t += s
+
+
+def _pacer(script, **kw):
+    clock = _Clock()
+    calls = []
+
+    def fake_fetch(_session, jid):
+        calls.append((jid, clock.t))
+        clock.t += 1          # a read takes a second
+        return script.pop(0)
+
+    p = L.Pacer(fetch_fn=fake_fetch, sleep=clock.sleep, clock=clock.now, **kw)
+    return p, clock, calls
+
+
+OK = {"body": "x" * 500}
+RL = {"error": "429", "throttled": True}
+
+
+@case
+def pacer_spaces_reads_delay_apart():
+    p, clock, calls = _pacer([OK, OK, OK], delay=20, backoff=60, retries=3, budget=720)
+    recs = [p.read(None, j) for j in ("a", "b", "c")]
+    starts = [t for _, t in calls]
+    ok = all("body" in r for r in recs) and starts == [0.0, 21.0, 42.0]
+    return ok, starts
+
+
+@case
+def pacer_waits_out_a_429_and_retries_the_same_id():
+    p, clock, calls = _pacer([RL, OK, OK], delay=20, backoff=60, retries=3, budget=720)
+    first, second = p.read(None, "a"), p.read(None, "b")
+    ids = [j for j, _ in calls]
+    ok = ("body" in first and "body" in second and ids == ["a", "a", "b"]
+          and 60 in clock.slept and p.throttles == 1)
+    return ok, (ids, clock.slept)
+
+
+@case
+def pacer_stops_after_retries_429s_in_a_row():
+    p, clock, calls = _pacer([RL, RL, RL, OK], delay=20, backoff=60, retries=3, budget=720)
+    rec = p.read(None, "a")
+    ok = rec.get("throttled") and "3 429s" in rec.get("why", "") and len(calls) == 3
+    return ok, (rec, len(calls))
+
+
+@case
+def pacer_stops_when_the_budget_would_run_out():
+    # reads start at 0 s and 21 s; the third would start at 42 s, past a 30 s budget
+    p, clock, calls = _pacer([OK, OK, OK, OK], delay=20, backoff=60, retries=3, budget=30)
+    recs = [p.read(None, j) for j in ("a", "b", "c")]
+    ok = ("body" in recs[0] and "body" in recs[1] and recs[2].get("throttled")
+          and "budget" in recs[2]["why"] and len(calls) == 2)
+    return ok, ([sorted(r) for r in recs], len(calls))
+
+
 def main():
     passed = 0
     for fn in CASES:

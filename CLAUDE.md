@@ -919,6 +919,11 @@ the incident that set it.
 - **Workday pagination:** read `total` once from the offset-0 response and treat a short page
   as the last page. The cap is `WORKDAY_MAX_POSTINGS` (1000).
   `pipeline/test_workday_pagination.py` covers both with a fake session, no network.
+- **A throttled read waits and retries; it never just drops the source (2026-12-01).** A
+  Workday 429 retries the page once and sets the board aside for one retry pass at the end of
+  the poll, and LinkedIn follow-through paces its reads and waits out a 429. Nothing else that
+  reads the same host runs alongside either one.
+  [D68](DECISIONS.md#d68-linkedin-and-workday-throttling-ate-two-sources)
 
 ## Job Search Dashboard (built 2026-09-19)
 

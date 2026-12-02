@@ -63,6 +63,25 @@ SMARTRECRUITERS_MAX_POSTINGS = 500  # pagination cap for fetch_smartrecruiters; 
 # #336. Depth does not buy more shortlist slots (MAX_PER_COMPANY_PER_RUN is 2);
 # it buys better candidates for the two each board already gets.
 WORKDAY_MAX_POSTINGS = 1000
+# Workday 429s (2026-12-01, D68). Until 11-20 the same few boards answered 429 each run; from
+# 11-23 most of them did (55 of 59 on 12-01), starting with the first board polled, and a
+# throttled board was simply lost for the day. A replay of the poll's own Workday traffic at
+# midnight (746 requests over 13 minutes, same order and pauses) drew two 429s, both on wd12
+# boards, with no Retry-After header and clear again within 30 s, so the volume alone isn't
+# the cause. A 429 on any page now waits Retry-After (default WORKDAY_429_WAIT, never more
+# than WORKDAY_429_MAX_WAIT) and retries that page once. A board still throttled is set
+# aside, and once the rest of the poll is done, and WORKDAY_RETRY_COOLDOWN after the last
+# 429, poll_all() reads the set-aside boards again, within WORKDAY_RETRY_BUDGET seconds,
+# giving up early when the first WORKDAY_RETRY_PROBE of them are all still throttled.
+WORKDAY_429_WAIT = 10
+WORKDAY_429_MAX_WAIT = 30
+WORKDAY_RETRY_COOLDOWN = 120
+WORKDAY_RETRY_BUDGET = 600
+WORKDAY_RETRY_PROBE = 3
+# After this many throttled boards in a row the wait-and-retry is skipped and a 429 sets the
+# board aside at once, so a block that lasts the whole poll costs seconds, not 10 s a board.
+WORKDAY_FAST_FAIL_AFTER = 2
+_WD_STREAK = {"n": 0}
 # Shared with harvest_ats.probe_adp per ats_contract.md section 9 ("capped
 # pagination (named constant shared by probe and poller)"); the real value
 # lives in ats_adp.py so both call sites read the same number without a
@@ -1663,6 +1682,50 @@ def fetch_smartrecruiters(slug: str) -> list[dict]:
         return [{"_error": f"{type(e).__name__}: {e}"}]
 
 
+def _workday_retry_after(resp) -> float:
+    """Seconds to wait after a Workday 429: its Retry-After when that's a number, else
+    WORKDAY_429_WAIT, never more than WORKDAY_429_MAX_WAIT."""
+    raw = (getattr(resp, "headers", None) or {}).get("Retry-After")
+    try:
+        wait = float(raw)
+    except (TypeError, ValueError):
+        wait = WORKDAY_429_WAIT
+    return max(0.0, min(wait, WORKDAY_429_MAX_WAIT))
+
+
+def _poll_order(companies: list, deferred: list, state: dict,
+                sleep=None, clock=None):
+    """poll_all's company order: every watchlist entry once, then the Workday boards the
+    first pass set aside on a 429 (D68), after WORKDAY_RETRY_COOLDOWN from the last 429.
+    The retry pass stops at WORKDAY_RETRY_BUDGET seconds, or once the first
+    WORKDAY_RETRY_PROBE retried boards were all throttled again; whatever it didn't reach
+    is left in state["abandoned"] for poll_all to report as errors. Yields
+    (company, is_retry)."""
+    sleep = sleep or time.sleep
+    clock = clock or time.monotonic
+    for c in companies:
+        yield c, False
+    if not deferred:
+        return
+    wait = WORKDAY_RETRY_COOLDOWN - (clock() - state.get("last_429", clock()))
+    if wait > 0:
+        print(f"Workday: {len(deferred)} board(s) answered 429; waiting {round(wait)}s, "
+              f"then one retry pass", flush=True)
+        sleep(wait)
+    _WD_STREAK["n"] = 0     # each retried board gets its own wait-and-retry again
+    start = clock()
+    for n, c in enumerate(deferred):
+        if n >= WORKDAY_RETRY_PROBE and state.get("retry_ok", 0) == 0:
+            state["abandoned"] = deferred[n:]
+            state["stopped"] = f"the first {n} retried board(s) were all throttled again"
+            return
+        if clock() - start > WORKDAY_RETRY_BUDGET:
+            state["abandoned"] = deferred[n:]
+            state["stopped"] = f"the {WORKDAY_RETRY_BUDGET}s retry budget ran out"
+            return
+        yield c, True
+
+
 def fetch_workday(company: dict) -> list[dict]:
     """Fetch jobs from a Workday CXS board.
 
@@ -1708,6 +1771,18 @@ def fetch_workday(company: dict) -> list[dict]:
         while offset < WORKDAY_MAX_POSTINGS:
             body = {"appliedFacets": {}, "limit": PAGE, "offset": offset, "searchText": ""}
             resp = requests.post(url, json=body, headers=headers, timeout=REQUEST_TIMEOUT)
+            if getattr(resp, "status_code", 200) == 429:
+                # One wait and one retry of the same page (D68), unless the boards just
+                # before this one were throttled too; a 429 then sets the board aside
+                # for poll_all's retry pass.
+                if _WD_STREAK["n"] < WORKDAY_FAST_FAIL_AFTER:
+                    time.sleep(_workday_retry_after(resp))
+                    resp = requests.post(url, json=body, headers=headers, timeout=REQUEST_TIMEOUT)
+                if getattr(resp, "status_code", 200) == 429:
+                    _WD_STREAK["n"] += 1
+                    return [{"_error": f"HTTP 429 at offset {offset} "
+                                       f"(Retry-After: {(getattr(resp, 'headers', None) or {}).get('Retry-After', 'none')})",
+                             "_throttled": True}]
             resp.raise_for_status()
             data = resp.json()
             postings = data.get("jobPostings", [])
@@ -1742,6 +1817,7 @@ def fetch_workday(company: dict) -> list[dict]:
             time.sleep(0.2)
     except Exception as e:
         return [{"_error": f"{type(e).__name__}: {e}"}]
+    _WD_STREAK["n"] = 0
     return out
 
 
@@ -2502,9 +2578,13 @@ def poll_all(run_date: date, fail_memory: bool = True) -> dict:
         "industry_excluded": 0,
         "errors": 0,
         "lane_skipped": 0,
+        "workday_deferred": 0,
+        "workday_recovered": 0,
     }
 
-    for company in companies:
+    # Workday boards that answer 429 twice are read again after the rest (D68).
+    wd_deferred, wd_state = [], {}
+    for company, wd_retry in _poll_order(companies, wd_deferred, wd_state):
         # Lane entries (watchlist `lane` marker) are read by poll_lane.py alone;
         # see daily_task_prompt.md Step 3.6. Skipped here so their roles cannot
         # take a shortlist slot: on 2026-10-10 three low-priority lane boards
@@ -2557,6 +2637,13 @@ def poll_all(run_date: date, fail_memory: bool = True) -> dict:
 
         # Check for API errors
         if jobs and isinstance(jobs[0], dict) and "_error" in jobs[0]:
+            if jobs[0].get("_throttled"):
+                wd_state["last_429"] = time.monotonic()
+                if not wd_retry:
+                    wd_deferred.append(company)
+                    stats["workday_deferred"] += 1
+                    stats["companies_polled"] -= 1   # counted when the retry pass reads it
+                    continue
             errors.append({
                 "company": name,
                 "ats": ats,
@@ -2565,6 +2652,9 @@ def poll_all(run_date: date, fail_memory: bool = True) -> dict:
             })
             stats["errors"] += 1
             continue
+        if wd_retry:
+            wd_state["retry_ok"] = wd_state.get("retry_ok", 0) + 1
+            stats["workday_recovered"] += 1
 
         stats["total_jobs_scanned"] += len(jobs)
 
@@ -2836,6 +2926,21 @@ def poll_all(run_date: date, fail_memory: bool = True) -> dict:
 
         # Rate limit: small delay between companies to be polite
         time.sleep(0.3)
+
+    # Set-aside Workday boards the retry pass never reached are errors, as before D68.
+    for company in wd_state.get("abandoned", []):
+        errors.append({
+            "company": company["name"],
+            "ats": company["ats"],
+            "slug": company["slug"],
+            "error": f"HTTP 429 in the first pass; retry pass stopped ({wd_state.get('stopped')})",
+        })
+        stats["errors"] += 1
+        stats["companies_polled"] += 1   # polled and errored, as a 429 always counted
+    if wd_deferred:
+        stats["workday_retry"] = (f"{len(wd_deferred)} set aside, {stats['workday_recovered']} read on the "
+                                  f"retry pass, {len(wd_deferred) - stats['workday_recovered']} still errors"
+                                  + (f" ({wd_state['stopped']})" if wd_state.get("stopped") else ""))
 
     def pre_score_job(job: dict, default_title_prescore: int = 15) -> int:
         """Shared pre-score formula. Used for exact `matched` titles (where
@@ -3359,6 +3464,8 @@ def main():
     for j in results.get("industry_excluded", []):
         print(f"    [{j['term']}] {j['company']}: {j['title']}")
     print(f"ATS errors: {s['errors']}")
+    if s.get("workday_retry"):
+        print(f"Workday 429 retry pass: {s['workday_retry']}")
     if results["errors"]:
         print(f"\nErrors:")
         for err in results["errors"]:

@@ -1810,6 +1810,53 @@ The cost is a metadata listing of about 70 threads and a few body reads a run, s
 companies that already have a row get a body read. If Promotions turns out to hide a real
 rejection, drop that exclusion too and say so here.
 
+## D68. LinkedIn and Workday throttling ate two sources
+
+On 2026-12-01 Aneesh asked why the run showed nothing new. The run was fine: it tailored
+nothing because no cleared role fit the main slots. Ten runs side by side showed two sources
+quietly failing for two weeks:
+
+- **LinkedIn follow-through** read 0 to 3 postings a run from 11-16 on (15 on 11-19), so the
+  same 24 ids rolled forward unread. `linkedin_followup.py` read every 1.5 s and stopped at
+  its first 429. Measured that night: the guest endpoint allows about three reads, then
+  answers 429 for about two minutes, then allows three more, at a 20 s pace and at a 30 s
+  pace alike, and probing during the block didn't lengthen it. In October,
+  `company_about.py` had measured a burst of about six reads in 30 s.
+- **Workday** went from the same four or five boards answering 429 each run (through 11-20)
+  to 23 to 55 of 59 from 11-23 on, starting with the first board polled. A throttled board
+  was dropped for the day. A midnight replay of the poll's own Workday traffic, same order
+  and pace, made 746 requests over 13 minutes and drew two 429s, both on wd12 datacenter
+  boards that had always failed. Neither carried a Retry-After header, and a probe 30 s
+  later answered 200. So the poll's volume alone isn't the trigger. Nothing else on the
+  Mac touches Workday before the poll, and single requests answered 200. What changed at
+  3 AM is still unknown.
+
+What changed:
+
+- `linkedin_followup.py`: a `Pacer` spaces reads 8 s apart, waits 125 s on a 429 (just past
+  the block) and retries the same id, and stops after three 429s in a row or 20 minutes. A
+  walk of 24 takes about 19 minutes, and ids it doesn't reach roll forward as before. The
+  run starts the walk in the background after `--requested` finishes, and never runs two
+  LinkedIn readers at once (the walk, `--requested`, `company_about.py`).
+- `poll_ats.py`: a Workday 429 waits Retry-After (10 s by default, 30 s at most) and retries
+  the page once. After two throttled boards in a row, later boards skip the wait so a long
+  block costs seconds. A board still throttled is set aside and read again in one pass once
+  the poll is done, two minutes after the last 429, within 10 minutes. The pass stops early
+  when the first three retries are throttled again. The error line now carries Retry-After,
+  and `stats.workday_retry` says how the pass went. Nothing else that reads Workday runs
+  alongside the poll.
+
+How to know it worked: the next run's `linkedin_followup.fetched` near its selected count,
+and far fewer Workday errors in `ats_hits`. Two things the measurements couldn't settle.
+After about an hour of repeated probing, LinkedIn's block outlasted three 125 s waits, so a
+block can grow when it's tripped over and over. Several runs got a 429 on their very first
+read, so a long block may already be in place at 3 AM. If the walk keeps stopping on
+"3 429s in a row" with few reads, pacing isn't the answer: read LinkedIn at another hour or
+another way. And if Workday still fails from the first board and the retry pass stops
+early, the cause is something at 3 AM this replay couldn't see. Test then at that hour
+rather than adding retries. Cases live in `test_linkedin_followup.py` and
+`test_workday_pagination.py`.
+
 ## D69. The run's asks went to flash
 
 On 2026-12-02 Aneesh asked for the daily run to put what it needs from him where his

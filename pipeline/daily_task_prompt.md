@@ -402,6 +402,16 @@ continue. If not:
 .venv/bin/python pipeline/poll_ats.py
 ```
 
+**Workday throttling (2026-12-01, D68).** From 11-23 most Workday boards answered 429 every
+run (55 of 59 on 12-01) and were lost for the day. The poller now waits and retries a
+throttled page once, sets aside a board still throttled, and reads the set-aside boards
+again in one pass at the end, after a two-minute cooldown, within 10 minutes. Its last
+lines say `Workday 429 retry pass: N set aside, M read on the retry pass, ...`; copy that
+line into `run_[date].json → pipeline_notes`. While it runs, start nothing else that reads
+Workday (`poll_lane.py`, `harvest_ats.py`, `jd_prefetch.py`, `fetch_jd.py` on a Workday
+URL): they share one limit. Steps that don't touch Workday (`read_feeds.py`, the LinkedIn
+steps, `poll_builtin.py`) can run alongside it.
+
 Then read the output. It contains: top-40 `matched` (pre-scored, deduped, diversity-capped
 at 2/company, and **balanced**: ≥10 slots each reserved for sub-500 companies and for
 larger/unknown-size companies, remainder by score), `near_window` (see below), up to 20
@@ -1376,11 +1386,23 @@ Verified against the raw bodies: "United States (Remote)" in the app is "United 
 the text, and the public job page omits the tag too. No parser can recover it.
 
 What can be read without a login is LinkedIn's guest posting endpoint, which returns the
-full JD for any job id. So, after `harvest_linkedin.py --apply`:
+full JD for any job id. So, after `harvest_linkedin.py --apply` and after Step 1d-4's
+`linkedin_followup.py --requested` has finished, start it **in the background**
+(`run_in_background`) and carry on with the next steps:
 
 ```bash
 .venv/bin/python pipeline/linkedin_followup.py
 ```
+
+**Pacing (2026-12-01, D68).** LinkedIn's guest endpoint now allows about three reads, then
+answers 429 for about two minutes (measured 2026-12-01; it was a burst of six in October),
+and from 11-16 to 12-01 every run's walk stopped at its first 429 with 0 to 3 postings read.
+The script spaces reads 8 s apart, waits 125 s on a 429 and retries the same id, and stops
+after three 429s in a row or 20 minutes, so a full walk of 24 takes about 19 minutes and
+whatever it doesn't reach rolls to the next run. Never run two LinkedIn readers at once
+(this walk, `--requested`, `company_about.py`): they share one limit, and an overlap
+throttles both. Dispatch this step's workers when the walk finishes, with the Step 2-JD
+workers if they haven't gone out yet, or in their own message if they have.
 
 It selects up to 24 cards (strong tier or AI wildcard; not non-US, demoted, or VP-level;
 not at a watchlist company, since the poller reads those boards; not already in
@@ -1391,7 +1413,8 @@ reads, isn't cut by the cap behind weaker cards at never-resolved ones (D57). It
 and writes them to `pipeline/jobs/jd_cache/<date>_linkedin/` in the Step 2-JD shape, with
 `batch_NN.json` files. It drops closed postings and US-city cards whose own JD says on-site
 or hybrid without saying remote, and prints both. Ids cut by the cap are not marked seen, so
-they roll to the next run. A 429 stops the walk and says so.
+they roll to the next run. A walk that stops on throttling says so and why, and the ids it
+didn't reach roll forward the same way.
 
 Then dispatch **one Sonnet worker per batch file with the exact Step 2-JD worker prompt**
 (paths under `<date>_linkedin/`), in the same message as the Step 2-JD workers when the
@@ -1422,8 +1445,8 @@ result and the best link found, plus the dropped and deferred counts. Record
 `run_[date].json → linkedin_followup`: selected, fetched, dropped, deferred, pass, check,
 fail, source postings found, zeros included.
 
-Cost: about 40 seconds of fetching and three Sonnet workers. First run, 10-05: 24 selected,
-21 fetched, PASS 6 / CHECK 12 / FAIL 3.
+Cost: about 20 minutes of paced fetching in the background and three Sonnet workers. First
+run, 10-05: 24 selected, 21 fetched, PASS 6 / CHECK 12 / FAIL 3.
 
 **Two gaps this step does not close, on purpose.** A card at a WATCHLIST company whose
 title the poller's matcher misses is skipped here and missed there (phData's "AI Services
@@ -1451,10 +1474,11 @@ Step 0 item 4b records it, and this step reads it. Run:
 
 It takes up to 3 waiting requests, oldest click first, fetches each posting from LinkedIn's
 guest endpoint into `pipeline/jobs/jd_cache/<date>_requested/` in the Step 2-JD shape, and
-stamps each read on its request (ok, thin, closed, on-site elsewhere, or the error). A 429
-stamps nothing further, so those roll to tomorrow, and a timeout or server error leaves its
-request waiting until its third try. `0 selected of 0 waiting` is the normal quiet answer:
-record it and move on.
+stamps each read on its request (ok, thin, closed, on-site elsewhere, or the error). Reads
+are paced like Step 1d-3's, so run this one in the foreground and let it finish before the
+1d-3 walk starts. A walk stopped by throttling stamps nothing further, so those roll to
+tomorrow, and a timeout or server error leaves its request waiting until its third try.
+`0 selected of 0 waiting` is the normal quiet answer: record it and move on.
 
 When it fetched any, dispatch **one Sonnet worker with the exact Step 2-JD worker prompt**
 (paths under `<date>_requested/`) alongside the Step 1d-3 workers, and read the result with:
@@ -3350,7 +3374,9 @@ asked for it on the dashboard, where he can answer each role.
    line in SESSION_STATE. **No email, and no digest section.** The page shows the leads, the
    flags, and a tile with the count.
 5. **Every run, due or not** (added 2026-10-15): look up what each lead's company does, so
-   Aneesh isn't answering Tailor it or Pass blind. Give the Bash call a 10-minute timeout:
+   Aneesh isn't answering Tailor it or Pass blind. Start it only once Step 1d-3's background
+   walk has finished, since both read LinkedIn under one limit. Give the Bash call a
+   10-minute timeout:
    ```bash
    .venv/bin/python pipeline/company_about.py
    ```

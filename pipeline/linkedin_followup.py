@@ -81,7 +81,20 @@ HEADERS = {
                    "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"),
     "Accept-Language": "en-US,en;q=0.9",
 }
-DELAY = 1.5
+# Pacing (2026-12-01, D68). The guest endpoint used to allow a short burst (company_about.py
+# measured about six postings in half a minute on 2026-10-15). Measured 2026-12-01/02 it
+# allows about three reads, then answers 429 for about two minutes, then three more: at a
+# 20 s pace, 3 ok, 6 refused 20 s apart (422 s to 522 s), 3 ok from 543 s; at a 30 s pace
+# the same shape. Probing during the block didn't lengthen it. With a 1.5 s pace and a walk
+# that stopped at its first 429, every run from 11-16 to 12-01 read 0 to 3 postings and
+# rolled the rest forward. So reads go DELAY apart, a 429 waits BACKOFF (just past the
+# block) and retries the same id, and the walk stops after RETRIES 429s in a row on one id
+# or when BUDGET seconds are spent: 24 reads take about 19 minutes. Ids not read roll to the
+# next run, as before. Run the walk in the background (daily_task_prompt.md Step 1d-3).
+DELAY = 8
+BACKOFF = 125
+RETRIES = 3
+BUDGET = 1200
 DEFAULT_MAX = 24       # three worker batches
 REQUESTED_MAX = 3      # roles he asked for, read and tailored per run (D41)
 TIMEOUT = (5, 20)
@@ -231,6 +244,46 @@ def fetch(session, jid):
     }
 
 
+class Pacer:
+    """Paced guest-endpoint reads for one walk. read() returns fetch()'s dict, or
+    {"throttled": True, "why": ...} when the walk should stop: RETRIES 429s in a row on one
+    id, or the next wait would run past BUDGET. `fetch_fn`, `sleep`, and `clock` are
+    swappable so the tests run without a network or a real clock."""
+
+    def __init__(self, fetch_fn=None, sleep=time.sleep, clock=time.monotonic,
+                 delay=DELAY, backoff=BACKOFF, retries=RETRIES, budget=BUDGET):
+        self.fetch = fetch_fn or fetch
+        self.sleep, self.clock = sleep, clock
+        self.delay, self.backoff, self.retries, self.budget = delay, backoff, retries, budget
+        self.start, self.last = clock(), None
+        self.reads = self.throttles = 0
+
+    def _over(self, wait):
+        return self.clock() + wait - self.start > self.budget
+
+    def read(self, session, jid):
+        tries = 0
+        while True:
+            wait = 0 if self.last is None else max(0.0, self.delay - (self.clock() - self.last))
+            if self._over(wait):
+                return {"throttled": True, "why": f"the walk's {self.budget}s budget ran out"}
+            if wait:
+                self.sleep(wait)
+            rec = self.fetch(session, jid)
+            self.last = self.clock()
+            self.reads += 1
+            if not rec.get("throttled"):
+                return rec
+            self.throttles += 1
+            tries += 1
+            if tries >= self.retries:
+                return {"throttled": True, "why": f"{tries} 429s in a row"}
+            if self._over(self.backoff):
+                return {"throttled": True, "why": f"the walk's {self.budget}s budget ran out"}
+            print(f"  [RL] 429; waiting {self.backoff}s and trying again ({tries}/{self.retries})", flush=True)
+            self.sleep(self.backoff)
+
+
 def elsewhere(card, body):
     """True when a US-city card's own JD says on-site or hybrid and never says remote."""
     if card.get("location_verdict") != "other":
@@ -305,6 +358,7 @@ def run_requested(args):
     cache = os.path.join(JOBS, "jd_cache", f"{args.date}_requested")
     os.makedirs(cache, exist_ok=True)
     session = requests.Session()
+    pacer = Pacer()
     entries, stamps, retry, dropped = [], {}, {}, []
     today = dt.date.fromisoformat(args.date)
     for i, req in enumerate(chosen, 1):
@@ -317,9 +371,9 @@ def run_requested(args):
              "card_tier": req.get("tier"), "card_location_verdict": req.get("loc"),
              "company_class": f"asked for on the dashboard ({req.get('list') or 'weekly lead'})",
              "asked": req.get("marked"), "jd_verification_required": True}
-        rec = fetch(session, jid)
+        rec = pacer.read(session, jid)
         if rec.get("throttled"):
-            print(f"  [RL] LinkedIn returned 429 at {c['company']}; stopping. "
+            print(f"  [RL] LinkedIn throttled at {c['company']} ({rec.get('why', '429')}); stopping. "
                   f"{len(chosen) - i + 1} request(s) stay waiting for the next run.")
             break
         if rec.get("error") and transient(rec["error"]):
@@ -328,7 +382,6 @@ def run_requested(args):
             e.update(status="error", error=rec["error"])
             retry[jid] = rec["error"]
             entries.append(e)
-            time.sleep(DELAY)
             continue
         if rec.get("error"):
             e.update(status="error", error=rec["error"])
@@ -348,7 +401,6 @@ def run_requested(args):
             stamps[jid] = status
         entries.append(e)
         seen[jid] = args.date
-        time.sleep(DELAY)
 
     readable = [e for e in entries if e.get("file")]
     batches = [readable[i:i + BATCH_SIZE] for i in range(0, len(readable), BATCH_SIZE)]
@@ -436,6 +488,7 @@ def main():
     cache = os.path.join(JOBS, "jd_cache", f"{args.date}_linkedin" + ("_adhoc" if args.ids else ""))
     os.makedirs(cache, exist_ok=True)
     session = requests.Session()
+    pacer = Pacer()
     entries, dropped = [], []
     for i, c in enumerate(chosen, 1):
         jid = c["job_id"]
@@ -446,16 +499,15 @@ def main():
              "card_tier": c.get("title_tier"), "card_location_verdict": c.get("location_verdict"),
              "company_class": label.get(c.get("_class"), "by id"),
              "jd_verification_required": True}
-        rec = fetch(session, jid)
+        rec = pacer.read(session, jid)
         if rec.get("throttled"):
-            print(f"  [RL] LinkedIn returned 429 at {c['company']}; stopping. "
+            print(f"  [RL] LinkedIn throttled at {c['company']} ({rec.get('why', '429')}); stopping. "
                   f"{len(chosen) - i + 1} unfetched id(s) stay unseen and roll to the next run.")
             break
         if rec.get("error"):
             e.update(status="error", error=rec["error"])
             entries.append(e)
             seen[jid] = args.date
-            time.sleep(DELAY)
             continue
         body = rec["body"]
         if rec.get("closed"):
@@ -469,7 +521,6 @@ def main():
             e.update(status="ok" if len(body) >= 400 else "thin", file=path, chars=len(body))
         entries.append(e)
         seen[jid] = args.date
-        time.sleep(DELAY)
 
     readable = [e for e in entries if e.get("file")]
     batches = [readable[i:i + BATCH_SIZE] for i in range(0, len(readable), BATCH_SIZE)]
