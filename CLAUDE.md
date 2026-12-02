@@ -922,8 +922,11 @@ the incident that set it.
 - **A throttled read waits and retries; it never just drops the source (2026-12-01).** A
   Workday 429 retries the page once and sets the board aside for one retry pass at the end of
   the poll, and LinkedIn follow-through paces its reads and waits out a 429. Nothing else that
-  reads the same host runs alongside either one.
-  [D68](DECISIONS.md#d68-linkedin-and-workday-throttling-ate-two-sources)
+  reads the same host runs alongside either one. Since 2026-12-02 the LinkedIn walk reads
+  his dashboard requests and the day's cards in one process, about a minute apart, with a
+  10-minute wait after each 429, for up to 45 minutes.
+  [D68](DECISIONS.md#d68-linkedin-and-workday-throttling-ate-two-sources),
+  [D70](DECISIONS.md#d70-the-linkedin-walk-slowed-again)
 
 ## Job Search Dashboard (built 2026-09-19)
 

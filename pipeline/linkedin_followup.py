@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Role-level follow-through for LinkedIn alert cards (daily_task_prompt.md Step 1d-3).
 
-    .venv/bin/python pipeline/linkedin_followup.py            # today's cards
+    .venv/bin/python pipeline/linkedin_followup.py            # his dashboard requests, then
+                                    # today's cards, under one pacer (Steps 1d-3 and 1d-4, D70)
     .venv/bin/python pipeline/linkedin_followup.py --dry-run  # select and print, fetch nothing
     .venv/bin/python pipeline/linkedin_followup.py --ids 4474329851 4473170805
-    .venv/bin/python pipeline/linkedin_followup.py --requested   # Step 1d-4: the roles he
-                                    # asked for with Tailor it on the dashboard (D41)
+    .venv/bin/python pipeline/linkedin_followup.py --requested   # only the roles he asked
+                                    # for with Tailor it on the dashboard (D41)
+    .venv/bin/python pipeline/linkedin_followup.py --no-requested  # only today's cards
 
 Why this exists (2026-10-05). Step 1d-2 harvests COMPANIES from the alert emails
 and deliberately never follows a role. That design holds for a company the poller
@@ -62,6 +64,7 @@ import datetime as dt
 import html
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -81,20 +84,25 @@ HEADERS = {
                    "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"),
     "Accept-Language": "en-US,en;q=0.9",
 }
-# Pacing (2026-12-01, D68). The guest endpoint used to allow a short burst (company_about.py
-# measured about six postings in half a minute on 2026-10-15). Measured 2026-12-01/02 it
-# allows about three reads, then answers 429 for about two minutes, then three more: at a
-# 20 s pace, 3 ok, 6 refused 20 s apart (422 s to 522 s), 3 ok from 543 s; at a 30 s pace
-# the same shape. Probing during the block didn't lengthen it. With a 1.5 s pace and a walk
-# that stopped at its first 429, every run from 11-16 to 12-01 read 0 to 3 postings and
-# rolled the rest forward. So reads go DELAY apart, a 429 waits BACKOFF (just past the
-# block) and retries the same id, and the walk stops after RETRIES 429s in a row on one id
-# or when BUDGET seconds are spent: 24 reads take about 19 minutes. Ids not read roll to the
-# next run, as before. Run the walk in the background (daily_task_prompt.md Step 1d-3).
-DELAY = 8
-BACKOFF = 125
-RETRIES = 3
-BUDGET = 1200
+# Pacing (D68 2026-12-01, slowed again D70 2026-12-02). The guest endpoint has two moods.
+# On a good day it lets a burst of 15 to 22 reads through; on a bad one it lets 0 to 3
+# through and then refuses for a long time. 11 of the 12 runs from 11-16 to 12-02 were bad.
+# At midnight on 12-01/02 the block after three reads lasted about two minutes. At 3 AM on
+# 12-02 it outlasted two 125 s waits twice, and 17 quiet minutes bought back one read. At
+# 11 AM the same day it refused, refused again 5 minutes later, and read fine 10 minutes
+# after the first refusal (no Retry-After header at any point). So pace isn't what a bad day
+# turns on; time is. Reads go DELAY apart, jittered by JITTER either way: the midnight shape
+# (three reads, then two minutes of refusals) works out to about one read per 53 s, so a
+# walk at that pace on a day like that never trips the block. A 429 waits COOLDOWN, the
+# shortest wait that saw the 11 AM block lift, then tries the same id again. The walk stops
+# after RETRIES 429s in a row (half an hour with nothing read) or when BUDGET seconds are
+# spent. Once stopped, the pacer sends nothing more. Ids not read roll to the next run, as
+# before. Run the walk in the background (daily_task_prompt.md Step 1d-3).
+DELAY = 60
+JITTER = 0.3
+COOLDOWN = 600
+RETRIES = 4
+BUDGET = 2700
 DEFAULT_MAX = 24       # three worker batches
 REQUESTED_MAX = 3      # roles he asked for, read and tailored per run (D41)
 TIMEOUT = (5, 20)
@@ -245,43 +253,63 @@ def fetch(session, jid):
 
 
 class Pacer:
-    """Paced guest-endpoint reads for one walk. read() returns fetch()'s dict, or
-    {"throttled": True, "why": ...} when the walk should stop: RETRIES 429s in a row on one
-    id, or the next wait would run past BUDGET. `fetch_fn`, `sleep`, and `clock` are
-    swappable so the tests run without a network or a real clock."""
+    """Paced guest-endpoint reads for one process, shared by every walk in it. read() returns
+    fetch()'s dict, or {"throttled": True, "why": ...} once the pacer has stopped: RETRIES
+    429s in a row, or the next wait would run past BUDGET. A stopped pacer answers every
+    later read() the same way without sending a request. `fetch_fn`, `sleep`, `clock`, and
+    `rand` are swappable so the tests run without a network, a real clock, or real jitter."""
 
-    def __init__(self, fetch_fn=None, sleep=time.sleep, clock=time.monotonic,
-                 delay=DELAY, backoff=BACKOFF, retries=RETRIES, budget=BUDGET):
+    def __init__(self, fetch_fn=None, sleep=time.sleep, clock=time.monotonic, rand=random.random,
+                 delay=DELAY, jitter=JITTER, cooldown=COOLDOWN, retries=RETRIES, budget=BUDGET):
         self.fetch = fetch_fn or fetch
-        self.sleep, self.clock = sleep, clock
-        self.delay, self.backoff, self.retries, self.budget = delay, backoff, retries, budget
+        self.sleep, self.clock, self.rand = sleep, clock, rand
+        self.delay, self.jitter, self.cooldown = delay, jitter, cooldown
+        self.retries, self.budget = retries, budget
         self.start, self.last = clock(), None
-        self.reads = self.throttles = 0
+        self.reads = self.throttles = self.streak = 0
+        self.stopped = None
 
     def _over(self, wait):
         return self.clock() + wait - self.start > self.budget
 
+    def _stop(self, why):
+        self.stopped = why
+        return {"throttled": True, "why": why}
+
+    def gap(self):
+        """DELAY, moved up to JITTER of itself either way, so reads don't land on a fixed beat."""
+        return self.delay * (1 - self.jitter + 2 * self.jitter * self.rand())
+
     def read(self, session, jid):
-        tries = 0
+        if self.stopped:
+            return {"throttled": True, "why": self.stopped}
         while True:
-            wait = 0 if self.last is None else max(0.0, self.delay - (self.clock() - self.last))
+            wait = 0.0 if self.last is None else max(0.0, self.gap() - (self.clock() - self.last))
             if self._over(wait):
-                return {"throttled": True, "why": f"the walk's {self.budget}s budget ran out"}
+                return self._stop(f"the {self.budget}s budget ran out")
             if wait:
                 self.sleep(wait)
             rec = self.fetch(session, jid)
             self.last = self.clock()
             self.reads += 1
             if not rec.get("throttled"):
+                self.streak = 0
                 return rec
             self.throttles += 1
-            tries += 1
-            if tries >= self.retries:
-                return {"throttled": True, "why": f"{tries} 429s in a row"}
-            if self._over(self.backoff):
-                return {"throttled": True, "why": f"the walk's {self.budget}s budget ran out"}
-            print(f"  [RL] 429; waiting {self.backoff}s and trying again ({tries}/{self.retries})", flush=True)
-            self.sleep(self.backoff)
+            self.streak += 1
+            if self.streak >= self.retries:
+                return self._stop(f"{self.streak} 429s in a row")
+            if self._over(self.cooldown):
+                return self._stop(f"the {self.budget}s budget ran out")
+            print(f"  [RL] 429 ({self.streak} in a row); waiting {self.cooldown:.0f}s, then "
+                  f"trying the same id again", flush=True)
+            self.sleep(self.cooldown)
+
+
+def pacing(pacer):
+    """What the pacer spent so far, for the manifest and the last line of output."""
+    return {"requests": pacer.reads, "throttled": pacer.throttles,
+            "seconds": round(pacer.clock() - pacer.start), "stopped": pacer.stopped}
 
 
 def elsewhere(card, body):
@@ -326,7 +354,7 @@ def write_jd(cache, c, rec, url, note=None):
     return path
 
 
-def run_requested(args):
+def run_requested(args, pacer=None, session=None):
     """Read the postings he asked for with Tailor it on the dashboard (Step 1d-4, D41).
 
     The requests are in jobs/lead_marks.json, recorded there by shelf_inbox.py at Step 0
@@ -334,8 +362,9 @@ def run_requested(args):
     in the same shape as the normal follow-through, so the Step 2-JD worker and
     jd_screen_table.py read them unchanged. Each read is stamped back on its request
     (ok, thin, closed, on-site elsewhere, or the error), which is what takes it out of the
-    waiting list. A 429 stops the walk and stamps nothing further: those roll to the next
-    run. Unlike the normal walk there is no tier or company filter; he already chose.
+    waiting list. A stopped pacer stamps nothing further: those roll to the next run.
+    Unlike the normal walk there is no tier or company filter; he already chose. The
+    normal walk calls this first with its own pacer (D70), so his picks get the first reads.
     """
     import lead_marks
     limit = REQUESTED_MAX if args.max is None else args.max
@@ -357,8 +386,8 @@ def run_requested(args):
         seen = {}
     cache = os.path.join(JOBS, "jd_cache", f"{args.date}_requested")
     os.makedirs(cache, exist_ok=True)
-    session = requests.Session()
-    pacer = Pacer()
+    session = session or requests.Session()
+    pacer = pacer or Pacer()
     entries, stamps, retry, dropped = [], {}, {}, []
     today = dt.date.fromisoformat(args.date)
     for i, req in enumerate(chosen, 1):
@@ -414,6 +443,7 @@ def run_requested(args):
                 "counts": {"selected": len(chosen), "waiting_before": waiting, "fetched": len(readable),
                            "errors": sum(1 for e in entries if e["status"] == "error"),
                            "dropped": len(dropped), "batches": len(batches)},
+                "pacing": pacing(pacer),
                 "batches": [[e["file"] for e in b] for b in batches], "entries": entries}
     with open(os.path.join(cache, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=1)
@@ -437,22 +467,36 @@ def run_requested(args):
     return 0
 
 
-def main():
+def main(argv=None, pacer=None, session=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--date", default=dt.date.today().isoformat())
     ap.add_argument("--max", type=int, default=None,
                     help=f"JDs to fetch this run (default {DEFAULT_MAX}; {REQUESTED_MAX} with --requested)")
     ap.add_argument("--ids", nargs="*", help="fetch exactly these job ids, ignoring selection and the seen file")
     ap.add_argument("--requested", action="store_true",
-                    help="read the roles he asked for on the dashboard (jobs/lead_marks.json), oldest first")
+                    help="read only the roles he asked for on the dashboard (jobs/lead_marks.json), oldest first")
+    ap.add_argument("--no-requested", action="store_true",
+                    help="skip the dashboard requests the walk otherwise reads first")
     ap.add_argument("--dry-run", action="store_true", help="print the selection, fetch nothing")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     if args.requested:
         if args.ids:
             ap.error("--requested picks its own ids; drop --ids")
-        return run_requested(args)
+        return run_requested(args, pacer, session)
     args.max = DEFAULT_MAX if args.max is None else args.max
+    pacer = pacer or Pacer()
+    session = session or requests.Session()
+    req_rc = 0
+    if not args.ids and not args.no_requested:
+        # His Tailor it picks go first, under the same pacer, so they get the day's first
+        # reads and no second LinkedIn reader ever runs beside this one (D70).
+        req_rc = run_requested(argparse.Namespace(date=args.date, max=None, dry_run=args.dry_run),
+                               pacer, session)
+    return walk(args, pacer, session) or req_rc
 
+
+def walk(args, pacer, session):
+    """The follow-through itself: select today's cards and read each JD through `pacer`."""
     cards_path = os.path.join(JOBS, f"linkedin_cards_{args.date}.json")
     try:
         with open(cards_path, encoding="utf-8") as f:
@@ -487,8 +531,6 @@ def main():
     # --ids is an ad-hoc read and must not overwrite the run's own manifest.
     cache = os.path.join(JOBS, "jd_cache", f"{args.date}_linkedin" + ("_adhoc" if args.ids else ""))
     os.makedirs(cache, exist_ok=True)
-    session = requests.Session()
-    pacer = Pacer()
     entries, dropped = [], []
     for i, c in enumerate(chosen, 1):
         jid = c["job_id"]
@@ -535,6 +577,7 @@ def main():
         "counts": {"selected": len(chosen), "deferred": len(deferred), "fetched": len(readable),
                    "errors": sum(1 for e in entries if e["status"] == "error"),
                    "dropped": len(dropped), "batches": len(batches)},
+        "pacing": pacing(pacer),
         "batches": [[e["file"] for e in b] for b in batches],
         "entries": entries,
         "deferred": [f"{c['company']}: {c['title']} | {c['job_id']}" for c in deferred],
@@ -547,9 +590,11 @@ def main():
             json.dump(seen, f, indent=1, sort_keys=True)
             f.write("\n")
 
-    k = manifest["counts"]
+    k, p = manifest["counts"], manifest["pacing"]
     print(f"fetched {k['fetched']}, errors {k['errors']}, dropped {k['dropped']}; "
           f"{k['batches']} batch file(s) in {cache}")
+    print(f"pacing: {p['requests']} request(s), {p['throttled']} answered 429, {p['seconds']}s"
+          + (f"; stopped: {p['stopped']}" if p["stopped"] else ""))
     for d in dropped:
         print(f"  dropped  {d}")
     for e in entries:

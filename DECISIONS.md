@@ -1891,3 +1891,52 @@ How to know it worked: run problems and manual checks show up as rows in /flash,
 ones he settles don't come back the next morning. If he starts seeing the same ask twice, the
 run is changing a slug from day to day. Cases live in `test_feed_asks.py`, and the `clear`
 case lives in `~/PhoneLog/bin/test_asks.py`.
+
+## D70. The LinkedIn walk slowed again
+
+The first run on the D68 pacing, 2026-12-02, read 1 of 24 cards. Aneesh answered the run's
+ask (a361) with "Slow it." The cache timestamps of every walk since 10-05 show what a slower
+pace can and can't fix:
+
+- The guest endpoint has good days and bad days. On a good day a burst of 15 to 22 reads
+  went through at a 1.5 s pace; on a bad day 0 to 3 did. Bad days were scattered through
+  October and became the norm in November: 11 of the 12 runs from 11-16 to 12-02.
+- At 3 AM on 12-02 the requests read two postings 8 s apart, then drew 429s at 8 s, 2
+  minutes, and 4 minutes. Seventeen quiet minutes later the walk read one, then drew the
+  same three 429s. So a bad day's block outlasts D68's 125 s wait by a lot, and the
+  endpoint opened again somewhere between 4 and 22 minutes after it closed.
+- A probe that morning got a 429 on its first read at 11:13 AM, 7.5 hours after the run's
+  last one, and again at 11:18, then read fine at 11:23. The 429 is a 24 KB page from
+  LinkedIn's Cloudflare edge, with Cloudflare's bot-management cookie and no Retry-After.
+  Daytime isn't a better hour, and a block lifted 5 to 10 minutes after it began.
+
+What changed:
+
+- `linkedin_followup.py` reads about 60 s apart, jittered 30% either way. D68's midnight
+  measurement (three reads, then two minutes of refusals) works out to about one read per
+  53 s, so on a day like that the walk never trips the block. A 429 waits 10 minutes, the
+  shortest wait that saw the 11 AM block lift, and retries the same id. Four 429s in a row
+  (half an hour with nothing read) or 45 minutes stop the walk, and a stopped pacer sends
+  nothing more. A 5, 10, 15 minute ladder was the first draft; against both blocks measured
+  on 12-02 it found the reopening later than a flat 10 minutes, for the same number of
+  retries.
+- The walk reads his dashboard requests first, in the same process and under the same
+  pacer, then the day's cards. The run no longer calls `--requested` on its own in the
+  foreground: on 12-02 that call held the run four minutes on two retries that both failed,
+  and it was a second reader spending the same limit. `cleared_requests.py --read` reads
+  LinkedIn too, so it now runs before the walk starts.
+- Both manifests and the walk's last line carry a `pacing` record (requests, 429s, seconds,
+  and why it stopped), and the run copies it into `run_[date].json`.
+
+Expected reads a run: all of them (up to 27 with the requests) in about 27 minutes on a good
+day, and 3 to 6 on a bad one, against 0 to 3 before: the first one or two, then one or two
+each time the block lifts, about every 10 to 20 minutes inside a 45-minute walk. A bad day
+can't do much better inside the run. Reading most of a bad day's 24 would take hours, which
+means reading through the night before the run, outside it; that's a separate build and
+isn't part of this one. The cost is run time: on a good day the walk takes about 27 minutes
+instead of 4, and the run waits on it before the LinkedIn workers go out.
+
+How to know it worked: `linkedin_followup.pacing` in the next runs' `run_[date].json`, with 3
+or more reads on a bad day and no stop on a good one. If a bad day still reads 1 or 2, the
+block lifts less often than every 20 minutes and only the overnight build will help. Cases
+live in `test_linkedin_followup.py`.

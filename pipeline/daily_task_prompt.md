@@ -1387,22 +1387,28 @@ the text, and the public job page omits the tag too. No parser can recover it.
 
 What can be read without a login is LinkedIn's guest posting endpoint, which returns the
 full JD for any job id. So, after `harvest_linkedin.py --apply` and after Step 1d-4's
-`linkedin_followup.py --requested` has finished, start it **in the background**
+`cleared_requests.py --read` has finished, start it **in the background**
 (`run_in_background`) and carry on with the next steps:
 
 ```bash
 .venv/bin/python pipeline/linkedin_followup.py
 ```
 
-**Pacing (2026-12-01, D68).** LinkedIn's guest endpoint now allows about three reads, then
-answers 429 for about two minutes (measured 2026-12-01; it was a burst of six in October),
-and from 11-16 to 12-01 every run's walk stopped at its first 429 with 0 to 3 postings read.
-The script spaces reads 8 s apart, waits 125 s on a 429 and retries the same id, and stops
-after three 429s in a row or 20 minutes, so a full walk of 24 takes about 19 minutes and
-whatever it doesn't reach rolls to the next run. Never run two LinkedIn readers at once
-(this walk, `--requested`, `company_about.py`): they share one limit, and an overlap
-throttles both. Dispatch this step's workers when the walk finishes, with the Step 2-JD
-workers if they haven't gone out yet, or in their own message if they have.
+It reads the roles he asked for on the dashboard first (Step 1d-4's weekly-lead requests,
+up to 3), then the day's cards, under one pacer (D70). Its output has both summaries: the
+`linkedin_followup --requested:` block, then the cards.
+
+**Pacing (D68, slowed again 2026-12-02, D70).** LinkedIn's guest endpoint has good days,
+when a burst of 15 to 22 reads goes through, and bad days, when 0 to 3 do and then it
+refuses for a while: 11 of the 12 runs from 11-16 to 12-02 were bad. The script spaces
+reads about a minute apart, waits 10 minutes after a 429 and retries the same id, and stops
+after four 429s in a row or 45 minutes. Expect all of them in about 27 minutes on a good
+day and 3 to 6 reads on a bad one. Whatever it doesn't reach rolls to the next run. Never run two
+LinkedIn readers at once (this walk, `cleared_requests.py --read`, `company_about.py`):
+they share one limit, and an overlap throttles both. Dispatch this step's workers, and
+Step 1d-4's worker for the requests, when the walk finishes: with the Step 2-JD workers if
+they haven't gone out yet, or in their own message if they have. Copy its last `pacing:`
+line into `run_[date].json → linkedin_followup.pacing`.
 
 It selects up to 24 cards (strong tier or AI wildcard; not non-US, demoted, or VP-level;
 not at a watchlist company, since the poller reads those boards; not already in
@@ -1445,7 +1451,7 @@ result and the best link found, plus the dropped and deferred counts. Record
 `run_[date].json → linkedin_followup`: selected, fetched, dropped, deferred, pass, check,
 fail, source postings found, zeros included.
 
-Cost: about 20 minutes of paced fetching in the background and three Sonnet workers. First
+Cost: up to 45 minutes of paced fetching in the background and three Sonnet workers. First
 run, 10-05: 24 selected, 21 fetched, PASS 6 / CHECK 12 / FAIL 3.
 
 **Two gaps this step does not close, on purpose.** A card at a WATCHLIST company whose
@@ -1466,19 +1472,17 @@ browsing; this step keys off sender, not label, so it does not depend on one.
 The weekly leads on the dashboard are LinkedIn roles the run never turned into a package:
 strong roles at companies with no readable board, roles at watched companies that lost on
 score, and roles at companies whose board is unfound. When he clicks **Tailor it** on one,
-Step 0 item 4b records it, and this step reads it. Run:
+Step 0 item 4b records it, and the Step 1d-3 walk reads it before the day's cards (D70).
+Don't run `linkedin_followup.py --requested` on its own in the run: a second LinkedIn reader
+throttles the walk.
 
-```bash
-.venv/bin/python pipeline/linkedin_followup.py --requested
-```
-
-It takes up to 3 waiting requests, oldest click first, fetches each posting from LinkedIn's
-guest endpoint into `pipeline/jobs/jd_cache/<date>_requested/` in the Step 2-JD shape, and
-stamps each read on its request (ok, thin, closed, on-site elsewhere, or the error). Reads
-are paced like Step 1d-3's, so run this one in the foreground and let it finish before the
-1d-3 walk starts. A walk stopped by throttling stamps nothing further, so those roll to
-tomorrow, and a timeout or server error leaves its request waiting until its third try.
-`0 selected of 0 waiting` is the normal quiet answer: record it and move on.
+The walk takes up to 3 waiting requests, oldest click first, fetches each posting from
+LinkedIn's guest endpoint into `pipeline/jobs/jd_cache/<date>_requested/` in the Step 2-JD
+shape, and stamps each read on its request (ok, thin, closed, on-site elsewhere, or the
+error). Its output starts with `linkedin_followup --requested: N selected of M waiting`. A
+walk stopped by throttling stamps nothing further, so those roll to tomorrow, and a timeout
+or server error leaves its request waiting until its third try. `0 selected of 0 waiting`
+is the normal quiet answer: record it and move on.
 
 When it fetched any, dispatch **one Sonnet worker with the exact Step 2-JD worker prompt**
 (paths under `<date>_requested/`) alongside the Step 1d-3 workers, and read the result with:
@@ -1498,7 +1502,9 @@ Record `run_[date].json → requested: {waiting_before, read, tailored, not_tail
 
 **Cleared roles he asked for (added 2026-11-26, D63).** Each row in the dashboard's
 "Cleared, not tailored" section has a Tailor it button too, and Step 0 item 4b records those
-clicks in `pipeline/jobs/cleared_requests.json`. Run:
+clicks in `pipeline/jobs/cleared_requests.json`. Run it before the Step 1d-3 walk starts,
+since its LinkedIn reads share the walk's limit; it never waits on a 429 (a refused read
+falls back to the cached copy below), so it's quick:
 
 ```bash
 .venv/bin/python pipeline/cleared_requests.py --read
