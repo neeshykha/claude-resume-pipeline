@@ -302,9 +302,9 @@ user-surfaced find, a scan, a "tailor that one."
 - Say the same in the session's final message: the role, the apply link, the commitments, the
   genuine gaps, and the PDF filenames in `tailored/apply_now/`. He's in the session; the email
   was never the only copy.
-- An email goes out only on a `daily_task_prompt.md` Step 5 trigger (a failure, a confirmation,
-  a promise due), to `DIGEST_RECIPIENT` from `pipeline/local_config.json` (gitignored), same
-  two calls and same HTML rules as Step 5. Never write the address into a tracked file.
+- An email goes out only when the daily run fails (`daily_task_prompt.md` Step 5, D69), to
+  `DIGEST_RECIPIENT` from `pipeline/local_config.json` (gitignored), same two calls and same
+  HTML rules as Step 5. Never write the address into a tracked file.
 - **A recruiter note for his own picks (2026-11-08).** A role he found or asked for gets a
   `<stem>_note.md` from `pipeline/tailor_worker.md`'s note rules, and its text goes in the
   pick's `note_draft`. It counts toward the three a week the daily run allows. He sends it
@@ -945,8 +945,14 @@ that file (its Track Source File feature) and refreshes the page in place under 
   `pipeline/jobs/brief_[date].json` at Step 5a. The page shows the last run's picks on top
   (the read on each, what its letter promises, the tailoring diff) and the FYI lists and run
   audit collapsed. The email kept the picks table, alerts, and "confirm before sending" until
-  2026-10-26; since D45 it is alerts-only (a failure, a confirmation, a promise due), and the
-  picks' commitments read on the page. [D45](DECISIONS.md#d45-the-digest-email-became-alerts-only)
+  2026-10-26; since D45 it is alerts-only, and the picks' commitments read on the page.
+  [D45](DECISIONS.md#d45-the-digest-email-became-alerts-only)
+- **What needs him reaches /flash, not the email (2026-12-02).** The brief's `asks` list (a
+  package's open question, an outcome to answer, a promise due, a run problem) goes to the ask
+  store through `pipeline/feed_asks.py`, which also adds the weekly manual-checks ask, clears an
+  ask once its cause is gone, and applies its 14-day default. The email is for a failed run
+  only. Run problems go to #fleet-manage, the rest to #follow-ups.
+  [D69](DECISIONS.md#d69-the-runs-asks-went-to-flash)
 - **A cleared row he has passed on stays hidden (2026-10-13).** `build_dashboard.py` drops any
   URL listed in `pipeline/jobs/screened_dismissed.json` (gitignored) from "Cleared, not
   tailored". The daily run re-lists a cleared role every day it reads the JD again, so

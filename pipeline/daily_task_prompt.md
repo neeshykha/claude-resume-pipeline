@@ -2857,15 +2857,20 @@ short clause: a step that only speaks up when it fails is a step nobody can tell
 
 ## Step 5: Email digest
 
-**Alerts only, since 2026-10-26 (his card answer, follow-ups ledger `1026-rgb`).** The run
-sends an email only when at least one of these is true:
+**Failures only, since 2026-12-02 (D69, his card).** The run sends an email only when **the
+run failed before it could hand its asks to /flash**: it died, or `feed_asks.py` (5a) printed
+`FAILED` or `SKIPPED`. Everything else that needs him goes to the ask store as an ask (5a),
+which /flash and the #follow-ups and #fleet-manage morning posts read. From 2026-10-26
+(follow-ups ledger `1026-rgb`) to 2026-12-02 the email also went out on the three triggers
+below, and they still say what earns an ask:
 
-1. **The run failed.** A step errored, or something was skipped in a way that changes what he
-   received today: a failed package, SHORTFALL, a fallback that ran, a rejected push at Step 7.
-2. **A confirmation landed at Step 0.5.** An application acknowledgement, an interview, or an
-   offer, matched and recorded this run.
-3. **A promise is due, and the company has answered.** A dated commitment in a sent letter
-   (the `commitment` field of a pick whose tracker row is in a sent stage) with a date that is
+1. **Something failed or was skipped** in a way that changes what he received today: a failed
+   package, SHORTFALL, a fallback that ran, a rejected push at Step 7. A `fleet` ask.
+2. **An outcome that needs his reply landed at Step 0.5:** an interview, an assessment, an
+   offer, or a recruiter asking him something. An `outcome` ask. A plain acknowledgement needs
+   nothing from him; it stays a dashboard line.
+3. **A promise is due, and the company has answered.** A `promise` ask. A dated commitment
+   in a sent letter (the `commitment` field of a pick whose tracker row is in a sent stage) with a date that is
    today or has passed, where the company has responded since the letter went: an interview,
    a recruiter or hiring-manager reply, or an acknowledgement that names a next step. A plain
    auto-ack doesn't count. A letter's promise is conditional on hearing back (D46, his words,
@@ -2876,7 +2881,8 @@ sends an email only when at least one of these is true:
 The picks never earn an email on their own. They live on the Shelf dashboard (Step 6.6), which
 takes his Sent, Skip, and Later marks, and the brief (5a) is what puts them there. A run with
 no alert writes the brief, rebuilds the page, sends nothing, and says so in the Step 8 final
-message. The Shelf's iPhone app is read-only, which is why an alert still travels by email.
+message. The Shelf's iPhone app is read-only, which is why what needs him travels as an ask
+(through /flash and the morning post) and only a failed run by email.
 The Oct 12 rework (5a) said the email portion could go once the dashboard pathway worked; it
 did, and this is that step. [D45](../DECISIONS.md#d45-the-digest-email-became-alerts-only)
 
@@ -2966,9 +2972,38 @@ the rest collapsed underneath. Shape:
   an outcome (a rejection, an interview, a closure), anything that failed or was skipped in a
   way that changes what he received today (a failed package, SHORTFALL, a fallback that ran, a
   dirty working tree, a `shelf_inbox:` problem), and anything a step says is his call. Until
-  2026-10-26 these went in the email too; now the email goes out only when one of them is a
-  D45 trigger (a failure, a confirmation, a promise due), and it carries the whole `alerts`
-  list when it does.
+  2026-10-26 these went in the email too. From then until 2026-12-02 the email went out when
+  one of them was a D45 trigger; now it goes out only for a failed run (Step 5), and each line
+  he has to act on also becomes an entry in `asks` (next bullet).
+- **Every line he has to act on also goes in `asks`, which `feed_asks.py` puts in the ask
+  store for /flash (D69, his card 2026-12-02).** `alerts` stays the page's copy; `asks` is the
+  one that reaches him. Shape:
+
+  ```json
+  "asks": [{"kind": "confirm | outcome | promise | fleet",
+            "slug": "a stable id: the posting URL, the commit, or a short problem name",
+            "ask": "one line he can act on from his phone, the ask first",
+            "options": ["two or three reply words"],
+            "detail": "optional: the one fact the answer rests on",
+            "link": "the posting or apply URL, when there is one",
+            "clear_when": {"row_sent": "<the tracker row's url>"} | {"pushed": "<commit>"}}]
+  ```
+
+  `confirm` is a package's open question (a location to confirm, a line to check before it
+  goes out), with `row_sent` so it clears once he marks the role Sent or Skip. `outcome` and
+  `promise` are Step 5's items 2 and 3. `fleet` is item 1 and anything wrong with the run or
+  the repo (a blocked push carries `pushed` with the commit; a throttled source, a dirty tree,
+  a misbehaving helper), and it goes to #fleet-manage, not #follow-ups. Use the same slug every
+  run for the same thing, so the store recognizes it and doesn't ask twice. An FYI (a receipt
+  recorded, a sibling req not tailored) is not an ask: leave it in `alerts` only. Never write
+  the manual-checks ask; the script works that one out from the watchlist.
+- **After writing the brief, run** `.venv/bin/python pipeline/feed_asks.py --apply` and put its
+  `feed_asks:` line in the run notes. It adds today's asks the store has never held, with a
+  default dated 14 days out that never sends or deletes; clears earlier ones whose cause went
+  away (the role was marked, the commit was pushed, the boards were read); expires any left
+  open past their default; and adds the weekly manual-checks ask when the last direct read of
+  those boards is over 7 days old. A `FAILED` or `SKIPPED` line is a Step 5 failure: send the
+  email with the `asks` in it.
 - **Anything that needs him goes on the page, not only in this session (Aneesh, 2026-10-19).**
   He doesn't open the scheduled run's session, so a question asked in its final message, a
   blocked push, or a decision parked in the handoff never reaches him. Every item that waits on

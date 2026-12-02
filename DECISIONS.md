@@ -1809,3 +1809,38 @@ What changed:
 The cost is a metadata listing of about 70 threads and a few body reads a run, since only
 companies that already have a row get a body read. If Promotions turns out to hide a real
 rejection, drop that exclusion too and say so here.
+
+## D69. The run's asks went to flash
+
+On 2026-12-02 Aneesh asked for the daily run to put what it needs from him where his
+three-hourly /flash pass looks. Until then every such line went into the brief's `alerts`,
+which only the Shelf dashboard shows, and into an email on a D45 trigger. He works what
+needs him from /flash and Discord, and neither saw them. The weekly manual-checks nudge, a
+push blocked on three runs in a row, and a package's "confirm remote before you send" all sat on a
+page he opens when he's applying, not when he's clearing asks. On a card he picked all four
+kinds (manual checks, a package's open question, outcomes to reply to, run problems) and
+said the email should go out only when the run fails.
+
+What changed:
+
+- The brief gains an `asks` list (`daily_task_prompt.md` Step 5a), and
+  `pipeline/feed_asks.py --apply` hands it to the ask store (`~/PhoneLog/bin/asks.py`), the
+  one list /flash and the morning posts read. Run problems go to #fleet-manage, the rest to
+  #follow-ups.
+- The script keeps its own memory in `jobs/fed_asks.json`. It never re-adds a key the store
+  has held, so an answered ask stays answered. It clears an ask once its cause is gone (the
+  role was marked Sent or Skip, the commit reached origin, the boards were read). It applies
+  each ask's default, which never sends or deletes, 14 days out. A fleet ask carries the ISO
+  week, so a standing problem asks at most once a week.
+- The manual-checks ask is worked out from the watchlist's direct-read stamps, not written by
+  the run, so a model can't forget it or word it twice.
+- `asks.py` gained `clear`, which closes a routine's own ask as cleared or dropped. `answered`
+  and `act` both record that he answered, which would have skewed the store's answer stats
+  and queued a relay for nothing.
+- The email goes out only for a failed run, meaning the run died or the feed printed `FAILED`
+  or `SKIPPED`. Step 5's three old triggers now say which kind of ask each item becomes.
+
+How to know it worked: run problems and manual checks show up as rows in /flash, and the
+ones he settles don't come back the next morning. If he starts seeing the same ask twice, the
+run is changing a slug from day to day. Cases live in `test_feed_asks.py`, and the `clear`
+case lives in `~/PhoneLog/bin/test_asks.py`.
