@@ -919,14 +919,19 @@ the incident that set it.
 - **Workday pagination:** read `total` once from the offset-0 response and treat a short page
   as the last page. The cap is `WORKDAY_MAX_POSTINGS` (1000).
   `pipeline/test_workday_pagination.py` covers both with a fake session, no network.
-- **A throttled read waits and retries; it never just drops the source (2026-12-01).** A
-  Workday 429 retries the page once and sets the board aside for one retry pass at the end of
-  the poll, and LinkedIn follow-through paces its reads and waits out a 429. Nothing else that
-  reads the same host runs alongside either one. Since 2026-12-02 the LinkedIn walk reads
-  his dashboard requests and the day's cards in one process, about a minute apart, with a
-  10-minute wait after each 429, for up to 45 minutes.
+- **A throttled read waits and retries; it never just drops the source (2026-12-01).**
+  LinkedIn follow-through and the Workday boards each get a paced walk that waits out a 429,
+  and nothing else that reads the same host runs alongside either one. Since 2026-12-02 the
+  LinkedIn walk reads his dashboard requests and the day's cards in one process, about a
+  minute apart, with a 10-minute wait after each 429, for up to 45 minutes. Since 2026-12-03
+  the poll reads Workday boards after every other board, longest-unread first
+  (`jobs/workday_reads.json`), 1.5 s a request, waiting 1, 3, then 10 minutes on 429s in a
+  row and stopping on the fourth, inside 30 minutes; a board it doesn't reach goes first next
+  run. The Workday 429 is a Cloudflare challenge: slow down and back off, never disguise the
+  poller to get past it.
   [D68](DECISIONS.md#d68-linkedin-and-workday-throttling-ate-two-sources),
-  [D70](DECISIONS.md#d70-the-linkedin-walk-slowed-again)
+  [D70](DECISIONS.md#d70-the-linkedin-walk-slowed-again),
+  [D71](DECISIONS.md#d71-workday-reads-got-their-own-walk)
 
 ## Job Search Dashboard (built 2026-09-19)
 

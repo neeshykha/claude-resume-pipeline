@@ -1940,3 +1940,58 @@ How to know it worked: `linkedin_followup.pacing` in the next runs' `run_[date].
 or more reads on a bad day and no stop on a good one. If a bad day still reads 1 or 2, the
 block lifts less often than every 20 minutes and only the overnight build will help. Cases
 live in `test_linkedin_followup.py`.
+
+## D71. Workday reads got their own walk
+
+The 2026-12-03 run lost 54 of 57 throttled Workday boards; D68's retry pass read 3. Aneesh
+answered the run's ask ("Worth a slower Workday schedule?") with "Slow it down." What the
+run files and a probe that afternoon showed:
+
+- The 429 is Cloudflare's bot check, not a rate limit with a reset. Every refusal carries
+  `Cf-Mitigated: challenge` and no Retry-After. At 2:11 PM, eleven hours after the poll's
+  last request, one request to a board on each of the seven Workday datacenters the
+  watchlist uses, 5 s apart, drew seven challenges.
+- Bad days don't follow heavy ones. Boards lost per run from 11-10 on: 0, 0, 0, 12, 5, 6,
+  4, 5, 36, 23, 53, 44, 52, 55, 4, 57. The 36 on 11-23 came after a weekend with no run,
+  and the 4 on 12-02 came right after D68's 746-request replay at midnight. So capping the
+  day's volume, the first idea, would cost good days boards without making bad days rarer.
+- A bad day isn't solid. On 12-03 the retry pass read 3 boards whole and got one to five
+  pages into four more before a refusal, at a 0.2 s page pace.
+- D68's retry pass spent about 120 requests on a dead day, nearly all refused: one or two
+  per board in the first pass, the same again in the retry.
+
+What changed:
+
+- `poll_ats.py` reads Workday boards after every other board, in their own walk ordered by
+  last read: never-read boards first, then the oldest, with priority breaking ties. The
+  dates live in `jobs/workday_reads.json` (gitignored), which `poll_ats.main()` writes;
+  `poll_lane.py` reads through `poll_all()` and never writes it. What a bad day can read
+  goes to the boards most overdue, and no board starves for sitting late in the watchlist.
+- Every Workday request, list page or detail read, starts about 1.5 s after the last one,
+  25% either way. Before, a board's pages went 0.2 s apart. A good day's 750 or so
+  requests take about 20 minutes on their own.
+- A 429 returns at once with the page it stopped on. The walk waits a minute and reads the
+  same board from that page; a second 429 in a row waits 3 minutes, a third 10, and a
+  fourth ends the walk. A read resets the ladder. A dead day now sends 4 refused requests
+  over about 14 minutes.
+- No board and no wait starts past 30 minutes. A board the walk never tried isn't an
+  error: it's first in line next run. A board that drew a 429 and was never read is an
+  error, as before.
+- The poll's summary line is `Workday walk: read N of M boards in X min (R requests, K
+  answered 429); ...`, with the oldest unread board's last read and why the walk stopped.
+  `stats.workday_unread` names the boards left.
+- `poll_lane.py` gives a Workday board 300 s instead of 150, because 50 pages at the new
+  pace take about 75 s. On 12-03 both lane Workday boards ran out the 150 s inside D68's
+  two-minute cooldown.
+
+Nothing about scoring or tailoring changed. Workday roles are now processed last, so two
+roles with the same pre-score can come out in a different order. The cost is run time:
+the poll should take 10 to 15 minutes longer on a good day, and a bad day adds up to 14
+minutes of waiting. Nothing was done to get past the check itself (a browser User-Agent,
+solving the challenge, another address): the walk slows down and backs off, and that's all.
+
+How to know it worked: the `Workday walk` line in the next runs' `ats_hits` stats, against
+12-03's 3 of 57 (follow-ups ledger `1207-equ`, Dec 7). If runs keep stopping on "4 429s in a
+row" with few reads, pacing isn't the answer and the challenge is about the client or the
+address; the next step is another source for those roles, not more waiting. Cases live in
+`test_workday_pagination.py`.

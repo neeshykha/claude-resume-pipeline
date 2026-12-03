@@ -402,15 +402,19 @@ continue. If not:
 .venv/bin/python pipeline/poll_ats.py
 ```
 
-**Workday throttling (2026-12-01, D68).** From 11-23 most Workday boards answered 429 every
-run (55 of 59 on 12-01) and were lost for the day. The poller now waits and retries a
-throttled page once, sets aside a board still throttled, and reads the set-aside boards
-again in one pass at the end, after a two-minute cooldown, within 10 minutes. Its last
-lines say `Workday 429 retry pass: N set aside, M read on the retry pass, ...`; copy that
-line into `run_[date].json → pipeline_notes`. While it runs, start nothing else that reads
-Workday (`poll_lane.py`, `harvest_ats.py`, `jd_prefetch.py`, `fetch_jd.py` on a Workday
-URL): they share one limit. Steps that don't touch Workday (`read_feeds.py`, the LinkedIn
-steps, `poll_builtin.py`) can run alongside it.
+**Workday walk (2026-12-03, D71; replaced D68's retry pass).** From 11-23 most Workday
+boards answered 429, a Cloudflare challenge, and were lost for the day (54 of 57 on 12-03).
+The poller now reads Workday boards after every other board, longest-unread first, about
+1.5 s a request, and on 429s in a row waits 1, 3, then 10 minutes before stopping; it starts
+nothing past 30 minutes, and a board it doesn't reach goes first next run. The poll takes
+about 20 to 40 minutes, so run it in the background and wait for it to finish. Its summary
+says `Workday walk: read N of M boards in X min (...)`; copy that line into
+`run_[date].json → pipeline_notes`. A board that drew a 429 and was never read is in
+`errors`; boards not reached are only in `stats.workday_unread`, and they aren't a run
+problem unless the same ones stay unread for days. While it runs, start nothing else that
+reads Workday (`poll_lane.py`, `harvest_ats.py`, `jd_prefetch.py`, `fetch_jd.py` on a
+Workday URL): they share one limit. Steps that don't touch Workday (`read_feeds.py`, the
+LinkedIn steps, `poll_builtin.py`) can run alongside it.
 
 Then read the output. It contains: top-40 `matched` (pre-scored, deduped, diversity-capped
 at 2/company, and **balanced**: ≥10 slots each reserved for sub-500 companies and for

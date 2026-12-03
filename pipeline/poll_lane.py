@@ -26,7 +26,8 @@ It writes that one file and nothing else. poll_all() only reads (the watchlist
 and seen_jobs.json), and poll_ats.main(), which writes ats_hits_<date>.json,
 is never called. The live watchlist is read, never written.
 
-Each board gets BOARD_DEADLINE_S of wall clock. The adapters' request timeouts
+Each board gets BOARD_DEADLINE_S of wall clock (WORKDAY_DEADLINE_S for a Workday
+board, which reads at a paced rate since D71). The adapters' request timeouts
 bound the gap between bytes, not the whole read, and on the first dry run one
 board's feed dripped for 27 minutes before failing. A board that runs out of
 time, or errors, is named in `boards` and `errors` and costs only its own
@@ -55,6 +56,9 @@ DEFAULT_LANE = "industrial"
 UNCAPPED = 10 ** 6
 # Healthy reads of the first three lane boards took 11 to 52 seconds.
 BOARD_DEADLINE_S = 150
+# A Workday board reads at poll_ats.WORKDAY_PACE a request since 2026-12-03 (D71): 50 pages
+# take about 75 s before detail reads, and one 60 s wait on a 429 fits inside this.
+WORKDAY_DEADLINE_S = 300
 PLACES = ("georgia", "remote", "elsewhere")   # poll_ats._fyi_place() order
 SOURCES = (("matched", "tier_match"), ("near_window", "tier_match"),
            ("borderline", "borderline"), ("function_mismatch", "function_mismatch"),
@@ -77,6 +81,7 @@ def lane_companies(watchlist, lane):
 def poll_board(run_date, watchlist, company):
     """(poll_all() result, None) for one company, or (None, reason)."""
     saved = (poll_ats.WATCHLIST_PATH, poll_ats.NEAR_WINDOW_SIZE, poll_ats.BORDERLINE_SIZE)
+    deadline = WORKDAY_DEADLINE_S if company.get("ats") == "workday" else BOARD_DEADLINE_S
     old_handler = signal.signal(signal.SIGALRM, _on_alarm)
     fd, tmp = tempfile.mkstemp(prefix="lane_watchlist_", suffix=".json")
     try:
@@ -90,13 +95,13 @@ def poll_board(run_date, watchlist, company):
         # The 2-per-company cap leaves almost every match in near_window, so
         # its 40-line cap is the one that would cut real matches here.
         poll_ats.NEAR_WINDOW_SIZE = poll_ats.BORDERLINE_SIZE = UNCAPPED
-        signal.setitimer(signal.ITIMER_REAL, BOARD_DEADLINE_S)
+        signal.setitimer(signal.ITIMER_REAL, deadline)
         try:
             res = poll_ats.poll_all(run_date)
         finally:
             signal.setitimer(signal.ITIMER_REAL, 0)
     except BoardDeadline:
-        return None, f"no complete read inside {BOARD_DEADLINE_S} s"
+        return None, f"no complete read inside {deadline} s"
     finally:
         signal.signal(signal.SIGALRM, old_handler)
         poll_ats.WATCHLIST_PATH, poll_ats.NEAR_WINDOW_SIZE, poll_ats.BORDERLINE_SIZE = saved

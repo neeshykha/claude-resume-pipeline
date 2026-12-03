@@ -20,6 +20,7 @@ import glob
 import html
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -63,25 +64,28 @@ SMARTRECRUITERS_MAX_POSTINGS = 500  # pagination cap for fetch_smartrecruiters; 
 # #336. Depth does not buy more shortlist slots (MAX_PER_COMPANY_PER_RUN is 2);
 # it buys better candidates for the two each board already gets.
 WORKDAY_MAX_POSTINGS = 1000
-# Workday 429s (2026-12-01, D68). Until 11-20 the same few boards answered 429 each run; from
-# 11-23 most of them did (55 of 59 on 12-01), starting with the first board polled, and a
-# throttled board was simply lost for the day. A replay of the poll's own Workday traffic at
-# midnight (746 requests over 13 minutes, same order and pauses) drew two 429s, both on wd12
-# boards, with no Retry-After header and clear again within 30 s, so the volume alone isn't
-# the cause. A 429 on any page now waits Retry-After (default WORKDAY_429_WAIT, never more
-# than WORKDAY_429_MAX_WAIT) and retries that page once. A board still throttled is set
-# aside, and once the rest of the poll is done, and WORKDAY_RETRY_COOLDOWN after the last
-# 429, poll_all() reads the set-aside boards again, within WORKDAY_RETRY_BUDGET seconds,
-# giving up early when the first WORKDAY_RETRY_PROBE of them are all still throttled.
-WORKDAY_429_WAIT = 10
-WORKDAY_429_MAX_WAIT = 30
-WORKDAY_RETRY_COOLDOWN = 120
-WORKDAY_RETRY_BUDGET = 600
-WORKDAY_RETRY_PROBE = 3
-# After this many throttled boards in a row the wait-and-retry is skipped and a 429 sets the
-# board aside at once, so a block that lasts the whole poll costs seconds, not 10 s a board.
-WORKDAY_FAST_FAIL_AFTER = 2
-_WD_STREAK = {"n": 0}
+# The Workday walk (2026-12-03, D71; replaced D68's one retry pass). From 11-23 most runs lost
+# most Workday boards to 429s (57 of 59 on 12-03; D68's retry pass read 3). The 429 is a
+# Cloudflare challenge (`Cf-Mitigated: challenge`, no Retry-After) on every datacenter, and on
+# 12-03 it was still on at 2 PM, 11 hours after the poll's last request. Bad days don't follow
+# heavy ones (11-23 was bad after two quiet days; 12-02 was good right after a 746-request
+# replay), so cutting the day's volume isn't the lever. What the walk does instead:
+#   - Workday boards leave the main pass and are read after it, the board read longest ago
+#     first (jobs/workday_reads.json, gitignored), so what a bad day can read goes to the
+#     boards most overdue and a board can't starve because it sits late in the watchlist.
+#   - Every Workday request, list page or detail read, starts WORKDAY_PACE seconds after the
+#     last one, give or take WORKDAY_PACE_JITTER (the old pace was 0.2 s between pages).
+#   - A 429 waits WORKDAY_BLOCK_WAITS[k] and retries the same board where it stopped; a read
+#     resets the ladder, and one more 429 than the ladder has ends the walk for the day. That
+#     sends 4 refused requests on a dead day instead of D68's ~120.
+#   - No board starts after WORKDAY_WALK_BUDGET seconds. Boards it doesn't reach aren't
+#     errors: they're first in line next run.
+WORKDAY_PACE = 1.5
+WORKDAY_PACE_JITTER = 0.25
+WORKDAY_BLOCK_WAITS = (60, 180, 600)
+WORKDAY_WALK_BUDGET = 1800
+WORKDAY_READS_PATH = os.path.join(JOBS_DIR, "workday_reads.json")
+_PRIORITY_RANK = {"high": 0, "medium": 1, "low": 2}
 # Shared with harvest_ats.probe_adp per ats_contract.md section 9 ("capped
 # pagination (named constant shared by probe and poller)"); the real value
 # lives in ats_adp.py so both call sites read the same number without a
@@ -883,6 +887,7 @@ def _workday_posting_info(detail_url: str | None) -> dict | None:
         return _WORKDAY_POSTING_INFO_CACHE[detail_url]
     info = None
     try:
+        _WD_PACER.wait()    # the same Cloudflare limit as the list pages (D71)
         resp = requests.get(
             detail_url,
             headers={"Accept": "application/json",
@@ -1682,51 +1687,133 @@ def fetch_smartrecruiters(slug: str) -> list[dict]:
         return [{"_error": f"{type(e).__name__}: {e}"}]
 
 
-def _workday_retry_after(resp) -> float:
-    """Seconds to wait after a Workday 429: its Retry-After when that's a number, else
-    WORKDAY_429_WAIT, never more than WORKDAY_429_MAX_WAIT."""
-    raw = (getattr(resp, "headers", None) or {}).get("Retry-After")
+class _WorkdayPacer:
+    """Spaces Workday requests: each starts at least WORKDAY_PACE seconds (jittered by
+    WORKDAY_PACE_JITTER either way) after the one before it, list pages and detail reads
+    alike. `sleep`, `clock`, and `rand` are for tests; by default they're looked up on the
+    time and random modules at call time."""
+
+    def __init__(self, sleep=None, clock=None, rand=None):
+        self._sleep, self._clock, self._rand = sleep, clock, rand
+        self.reset()
+
+    def reset(self):
+        self.last = None
+        self.requests = 0
+
+    def wait(self):
+        clock = self._clock or time.monotonic
+        if self.last is not None:
+            jitter = (self._rand or random.uniform)(-WORKDAY_PACE_JITTER, WORKDAY_PACE_JITTER)
+            delay = self.last + WORKDAY_PACE * (1 + jitter) - clock()
+            if delay > 0:
+                (self._sleep or time.sleep)(delay)
+        self.last = clock()
+        self.requests += 1
+
+
+_WD_PACER = _WorkdayPacer()
+
+
+def _workday_key(company: dict) -> str:
+    """A board's key in jobs/workday_reads.json: its CXS address, not its display name."""
+    return f"{company.get('wd_host')}/{company.get('wd_tenant')}/{company.get('wd_site')}"
+
+
+def load_workday_reads(path: str | None = None) -> dict:
+    """jobs/workday_reads.json as a dict ({} when missing or unreadable; never raises)."""
     try:
-        wait = float(raw)
-    except (TypeError, ValueError):
-        wait = WORKDAY_429_WAIT
-    return max(0.0, min(wait, WORKDAY_429_MAX_WAIT))
+        with open(path or WORKDAY_READS_PATH) as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
 
 
-def _poll_order(companies: list, deferred: list, state: dict,
+def save_workday_reads(reads: dict, path: str | None = None) -> None:
+    """Write the walk's read dates in one step (temp file, then rename)."""
+    path = path or WORKDAY_READS_PATH
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(reads, f, indent=1, sort_keys=True)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def _workday_walk_order(boards: list, reads: dict) -> list:
+    """Boards never read first, then the oldest last read; ties by watchlist priority,
+    then watchlist order."""
+    def key(item):
+        i, c = item
+        last = (reads.get(_workday_key(c)) or {}).get("last_read") or ""
+        return (last, _PRIORITY_RANK.get(c.get("priority", "medium"), 1), i)
+    return [c for _, c in sorted(enumerate(boards), key=key)]
+
+
+def _poll_order(companies: list, state: dict, reads: dict | None = None,
                 sleep=None, clock=None):
-    """poll_all's company order: every watchlist entry once, then the Workday boards the
-    first pass set aside on a 429 (D68), after WORKDAY_RETRY_COOLDOWN from the last 429.
-    The retry pass stops at WORKDAY_RETRY_BUDGET seconds, or once the first
-    WORKDAY_RETRY_PROBE retried boards were all throttled again; whatever it didn't reach
-    is left in state["abandoned"] for poll_all to report as errors. Yields
-    (company, is_retry)."""
+    """poll_all's company order, yielding (company, in_walk).
+
+    Every watchlist entry except the Workday boards, in watchlist order; then the Workday
+    walk (D71), longest-unread first. The loop tells the walk how each board went by
+    setting state["result"] to "read", "throttled", or "error" before asking for the next.
+    A throttled board is yielded again after the next wait in WORKDAY_BLOCK_WAITS; one 429
+    more than the ladder holds ends the walk, and so does WORKDAY_WALK_BUDGET (no board, and
+    no wait, starts past it). On a stop, state["stopped"] says why, state["blocked"] is the
+    board the last 429 came from, and state["not_reached"] lists the boards never yielded.
+    Lane-marked Workday entries stay in the main pass, where poll_all skips them."""
     sleep = sleep or time.sleep
     clock = clock or time.monotonic
+    walk = []
     for c in companies:
+        if c.get("ats") == "workday" and not c.get("lane"):
+            walk.append(c)
+            continue
         yield c, False
-    if not deferred:
+    state["walk_total"] = len(walk)
+    if not walk:
         return
-    wait = WORKDAY_RETRY_COOLDOWN - (clock() - state.get("last_429", clock()))
-    if wait > 0:
-        print(f"Workday: {len(deferred)} board(s) answered 429; waiting {round(wait)}s, "
-              f"then one retry pass", flush=True)
-        sleep(wait)
-    _WD_STREAK["n"] = 0     # each retried board gets its own wait-and-retry again
-    start = clock()
-    for n, c in enumerate(deferred):
-        if n >= WORKDAY_RETRY_PROBE and state.get("retry_ok", 0) == 0:
-            state["abandoned"] = deferred[n:]
-            state["stopped"] = f"the first {n} retried board(s) were all throttled again"
+    walk = _workday_walk_order(walk, reads or {})
+    start = state["walk_start"] = clock()
+    blocks, i = 0, 0
+    while i < len(walk):
+        if clock() - start >= WORKDAY_WALK_BUDGET:
+            state["stopped"] = f"the {WORKDAY_WALK_BUDGET} s budget ran out"
+            state["not_reached"] = walk[i:]
             return
-        if clock() - start > WORKDAY_RETRY_BUDGET:
-            state["abandoned"] = deferred[n:]
-            state["stopped"] = f"the {WORKDAY_RETRY_BUDGET}s retry budget ran out"
-            return
+        c = walk[i]
+        state["result"] = None
         yield c, True
+        if state.get("result") != "throttled":
+            blocks = 0 if state.get("result") == "read" else blocks
+            i += 1
+            continue
+        blocks += 1
+        if blocks > len(WORKDAY_BLOCK_WAITS):
+            state["stopped"] = f"{blocks} 429s in a row"
+            state["blocked"], state["not_reached"] = c, walk[i + 1:]
+            return
+        wait = WORKDAY_BLOCK_WAITS[blocks - 1]
+        if clock() - start + wait >= WORKDAY_WALK_BUDGET:
+            state["stopped"] = f"a {wait} s wait would pass the {WORKDAY_WALK_BUDGET} s budget"
+            state["blocked"], state["not_reached"] = c, walk[i + 1:]
+            return
+        print(f"Workday: 429 on {c.get('name')} ({blocks} in a row); waiting {wait} s, "
+              f"then the same board again", flush=True)
+        sleep(wait)
 
 
-def fetch_workday(company: dict) -> list[dict]:
+def _workday_429_note(resp) -> str:
+    """How a Workday 429 describes itself: Cloudflare's challenge, or its Retry-After."""
+    headers = getattr(resp, "headers", None) or {}
+    mitigated = headers.get("Cf-Mitigated") or headers.get("cf-mitigated")
+    if mitigated:
+        return f"Cloudflare {mitigated}"
+    return f"Retry-After: {headers.get('Retry-After', 'none')}"
+
+
+def fetch_workday(company: dict, resume: dict | None = None) -> list[dict]:
     """Fetch jobs from a Workday CXS board.
 
     Workday differs from the GET-based ATSs: the public careers page is
@@ -1735,7 +1822,8 @@ def fetch_workday(company: dict) -> list[dict]:
     which returns structured postings. The host (including the wdN datacenter),
     tenant, and site are NOT guessable, so they live on the watchlist entry as
     wd_host / wd_tenant / wd_site (verified once via /tmp/verify_workday.py).
-    Paginates 20/page up to WORKDAY_MAX_POSTINGS.
+    Paginates 20/page up to WORKDAY_MAX_POSTINGS, each request spaced by _WD_PACER. A 429
+    returns at once with a `_resume` the walk passes back to carry on from that page (D71).
 
     Salary is NOT in the list response (it lives on each job's detail page), so
     it stays unset here and is treated as neutral in scoring; Claude fetches the
@@ -1760,29 +1848,27 @@ def fetch_workday(company: dict) -> list[dict]:
         "User-Agent": "Mozilla/5.0 (resume-pipeline)",
     }
     PAGE = 20
-    out = []
-    offset = 0
+    # `resume` is the `_resume` of an earlier call's 429, so a retried board carries on
+    # from the page that was refused instead of reading its first pages again (D71).
+    resume = resume or {}
+    out = list(resume.get("out") or [])
+    offset = resume.get("offset") or 0
     # Workday reports the board's real `total` only on the offset=0 response;
     # later pages answer total=0. Re-reading it every page ended this loop after
     # page two, so every board read as 40 postings whatever its size (verified
     # 2026-09-11: JLL 40 of 2000, Stord 40 of 98). Read it once.
-    total = None
+    total = resume.get("total")
     try:
         while offset < WORKDAY_MAX_POSTINGS:
             body = {"appliedFacets": {}, "limit": PAGE, "offset": offset, "searchText": ""}
+            _WD_PACER.wait()
             resp = requests.post(url, json=body, headers=headers, timeout=REQUEST_TIMEOUT)
             if getattr(resp, "status_code", 200) == 429:
-                # One wait and one retry of the same page (D68), unless the boards just
-                # before this one were throttled too; a 429 then sets the board aside
-                # for poll_all's retry pass.
-                if _WD_STREAK["n"] < WORKDAY_FAST_FAIL_AFTER:
-                    time.sleep(_workday_retry_after(resp))
-                    resp = requests.post(url, json=body, headers=headers, timeout=REQUEST_TIMEOUT)
-                if getattr(resp, "status_code", 200) == 429:
-                    _WD_STREAK["n"] += 1
-                    return [{"_error": f"HTTP 429 at offset {offset} "
-                                       f"(Retry-After: {(getattr(resp, 'headers', None) or {}).get('Retry-After', 'none')})",
-                             "_throttled": True}]
+                # No wait here: the walk in _poll_order owns the waiting (D71), and it
+                # hands `_resume` back so the retry starts at this page.
+                return [{"_error": f"HTTP 429 at offset {offset} ({_workday_429_note(resp)})",
+                         "_throttled": True,
+                         "_resume": {"offset": offset, "out": out, "total": total}}]
             resp.raise_for_status()
             data = resp.json()
             postings = data.get("jobPostings", [])
@@ -1814,10 +1900,17 @@ def fetch_workday(company: dict) -> list[dict]:
             # A short page is the last page, whatever `total` says.
             if len(postings) < PAGE or (total and offset >= total):
                 break
-            time.sleep(0.2)
     except Exception as e:
         return [{"_error": f"{type(e).__name__}: {e}"}]
-    _WD_STREAK["n"] = 0
+    if resume:
+        # A posting added or closed during the wait shifts the pages, so the retry can
+        # see a posting the first pages already had. Keep the first copy.
+        seen_ids, deduped = set(), []
+        for job in out:
+            if job["id"] not in seen_ids:
+                seen_ids.add(job["id"])
+                deduped.append(job)
+        out = deduped
     return out
 
 
@@ -2578,13 +2671,17 @@ def poll_all(run_date: date, fail_memory: bool = True) -> dict:
         "industry_excluded": 0,
         "errors": 0,
         "lane_skipped": 0,
-        "workday_deferred": 0,
-        "workday_recovered": 0,
+        "workday_read": 0,
+        "workday_429": 0,
+        "workday_not_reached": 0,
     }
 
-    # Workday boards that answer 429 twice are read again after the rest (D68).
-    wd_deferred, wd_state = [], {}
-    for company, wd_retry in _poll_order(companies, wd_deferred, wd_state):
+    # Workday boards are read after everything else, longest-unread first, paced (D71).
+    has_walk = any(c.get("ats") == "workday" and not c.get("lane") for c in companies)
+    wd_reads = load_workday_reads() if has_walk else {}
+    wd_state, wd_resume, wd_refused = {}, {}, {}
+    _WD_PACER.reset()
+    for company, in_walk in _poll_order(companies, wd_state, wd_reads):
         # Lane entries (watchlist `lane` marker) are read by poll_lane.py alone;
         # see daily_task_prompt.md Step 3.6. Skipped here so their roles cannot
         # take a shortlist slot: on 2026-10-10 three low-priority lane boards
@@ -2610,7 +2707,7 @@ def poll_all(run_date: date, fail_memory: bool = True) -> dict:
         elif ats == "workable":
             jobs = fetch_workable(slug)
         elif ats == "workday":
-            jobs = fetch_workday(company)
+            jobs = fetch_workday(company, resume=wd_resume.pop(_workday_key(company), None))
         elif ats == "pinpoint":
             jobs = fetch_pinpoint(slug)
         elif ats == "rippling":
@@ -2637,13 +2734,20 @@ def poll_all(run_date: date, fail_memory: bool = True) -> dict:
 
         # Check for API errors
         if jobs and isinstance(jobs[0], dict) and "_error" in jobs[0]:
-            if jobs[0].get("_throttled"):
-                wd_state["last_429"] = time.monotonic()
-                if not wd_retry:
-                    wd_deferred.append(company)
-                    stats["workday_deferred"] += 1
-                    stats["companies_polled"] -= 1   # counted when the retry pass reads it
-                    continue
+            if in_walk and jobs[0].get("_throttled"):
+                # The walk waits and asks for this board again; it's an error only if
+                # the walk ends before a read (reported after the loop).
+                key = _workday_key(company)
+                stats["workday_429"] += 1
+                stats["companies_polled"] -= 1
+                wd_state["result"] = "throttled"
+                wd_resume[key] = jobs[0].get("_resume")
+                wd_refused[key] = (company, jobs[0]["_error"])
+                wd_reads.setdefault(key, {}).update(name=name, last_429=run_date.isoformat())
+                continue
+            if in_walk:
+                wd_state["result"] = "error"
+                wd_refused.pop(_workday_key(company), None)   # reported here, not twice
             errors.append({
                 "company": name,
                 "ats": ats,
@@ -2652,9 +2756,12 @@ def poll_all(run_date: date, fail_memory: bool = True) -> dict:
             })
             stats["errors"] += 1
             continue
-        if wd_retry:
-            wd_state["retry_ok"] = wd_state.get("retry_ok", 0) + 1
-            stats["workday_recovered"] += 1
+        if in_walk:
+            key = _workday_key(company)
+            wd_state["result"] = "read"
+            wd_refused.pop(key, None)
+            wd_reads.setdefault(key, {}).update(name=name, last_read=run_date.isoformat())
+            stats["workday_read"] += 1
 
         stats["total_jobs_scanned"] += len(jobs)
 
@@ -2927,20 +3034,36 @@ def poll_all(run_date: date, fail_memory: bool = True) -> dict:
         # Rate limit: small delay between companies to be polite
         time.sleep(0.3)
 
-    # Set-aside Workday boards the retry pass never reached are errors, as before D68.
-    for company in wd_state.get("abandoned", []):
+    # The Workday walk's outcome (D71). A board that drew a 429 and was never read is an
+    # error, as a 429 always was; a board the walk never tried isn't, because it goes first
+    # next run. Both stay in jobs/workday_reads.json with their last read.
+    stopped = wd_state.get("stopped")
+    for key, (company, err) in wd_refused.items():
         errors.append({
             "company": company["name"],
             "ats": company["ats"],
             "slug": company["slug"],
-            "error": f"HTTP 429 in the first pass; retry pass stopped ({wd_state.get('stopped')})",
+            "error": f"{err}; walk stopped: {stopped}" if stopped else err,
         })
         stats["errors"] += 1
         stats["companies_polled"] += 1   # polled and errored, as a 429 always counted
-    if wd_deferred:
-        stats["workday_retry"] = (f"{len(wd_deferred)} set aside, {stats['workday_recovered']} read on the "
-                                  f"retry pass, {len(wd_deferred) - stats['workday_recovered']} still errors"
-                                  + (f" ({wd_state['stopped']})" if wd_state.get("stopped") else ""))
+    not_reached = [c for c in wd_state.get("not_reached", []) if _workday_key(c) not in wd_refused]
+    stats["workday_not_reached"] = len(not_reached)
+    if wd_state.get("walk_total"):
+        elapsed = time.monotonic() - wd_state.get("walk_start", time.monotonic())
+        # "" (never read) sorts first, so the oldest comes first either way.
+        unread = sorted((wd_reads.get(_workday_key(c), {}).get("last_read") or "", c["name"])
+                        for c in not_reached)
+        unread = [(d or "never", n) for d, n in unread]
+        stats["workday_walk"] = (
+            f"read {stats['workday_read']} of {wd_state['walk_total']} boards in "
+            f"{round(elapsed / 60)} min ({_WD_PACER.requests} requests, "
+            f"{stats['workday_429']} answered 429)"
+            + (f"; {len(wd_refused)} refused, {len(not_reached)} not reached (first next run)"
+               if wd_refused or not_reached else "")
+            + (f"; oldest unread last read {unread[0][0]}" if unread else "")
+            + (f"; stopped: {stopped}" if stopped else ""))
+        stats["workday_unread"] = [f"{n} (last read {d})" for d, n in unread]
 
     def pre_score_job(job: dict, default_title_prescore: int = 15) -> int:
         """Shared pre-score formula. Used for exact `matched` titles (where
@@ -3408,6 +3531,9 @@ def poll_all(run_date: date, fail_memory: bool = True) -> dict:
             for company, count in unapplied_counts.items()
             if count >= COMPANY_CAP
         },
+        # The walk's read dates. main() saves them to jobs/workday_reads.json and keeps
+        # them out of the hits file; poll_lane.py, which only reads, ignores them.
+        "_workday_reads": wd_reads if has_walk else None,
     }
 
 
@@ -3425,6 +3551,9 @@ def main():
     print(f"Watchlist: {WATCHLIST_PATH}")
 
     results = poll_all(run_date, fail_memory=not args.no_fail_memory)
+    wd_reads = results.pop("_workday_reads", None)
+    if wd_reads is not None:
+        save_workday_reads(wd_reads)
 
     # Write output
     os.makedirs(JOBS_DIR, exist_ok=True)
@@ -3464,8 +3593,8 @@ def main():
     for j in results.get("industry_excluded", []):
         print(f"    [{j['term']}] {j['company']}: {j['title']}")
     print(f"ATS errors: {s['errors']}")
-    if s.get("workday_retry"):
-        print(f"Workday 429 retry pass: {s['workday_retry']}")
+    if s.get("workday_walk"):
+        print(f"Workday walk: {s['workday_walk']}")
     if results["errors"]:
         print(f"\nErrors:")
         for err in results["errors"]:
