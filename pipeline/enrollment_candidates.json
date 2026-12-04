@@ -15,7 +15,293 @@
     "rejected": "[{name, ats, slug, rejected_date, reason, recheck_if_resurfaced, source, first_seen, [unpollable], [weekly_report_surfaced], [weekly_report_surfaced_date]}] \u2014 don't re-evaluate unless it resurfaces with new roles. unpollable=true (added 2026-08-14) means the reason is specifically 'no ATS board was ever found' (a genuine automation gap Aneesh could work around by hand), as opposed to a board being found and the company rejected for fit/geo/category reasons. Set this directly when rejecting for no-board (harvest_ats.py does; do the same by hand in Step 1d). weekly_channel_report.py surfaces unpollable=true entries once a week for manual review; weekly_report_surfaced=true (set by that script's --apply pass) stops an entry from repeating in future weekly reports once Aneesh has seen it. Carries `source` and `first_seen` forward from the `pending` entry (added 2026-09-07): without them nothing downstream can attribute an outcome back to the channel that found the company, because discovery and resolution always happen on different runs. Absent on entries filed before that date, and on companies harvested by `harvest_ats.py --names` that were never queued; weekly_channel_report.py counts those as unattributed rather than guessing. `source_backfilled` (added 2026-09-07) marks provenance RECONSTRUCTED after the fact rather than recorded at the time, and names the method: \"git-replay\" (the entry's `pending` record was recovered from an earlier revision of this file) or \"watchlist enrolled_via\" (taken from the watchlist entry, which often names the discovery source outright). 187 of 689 outcome entries were recoverable; the rest never sat in `pending` at a commit boundary, because a feeder appends and harvest_ats.py drains within a single run. Absence of `source` on an old entry is therefore expected, not a defect."
   },
   "_run_instructions": "Each daily run, in Step 1b after reading ATS hits: (1) process every `pending` entry \u2014 for name-only leads resolve the ATS first; verify the board (direct ATS API check, or pipeline/verify_workday.py for Workday) is live with US-reachable fit-space roles; look up an approximate headcount_band; then either add it to watchlist_companies.json + move to `enrolled`, or move it to `rejected` with a reason. (2) Run the feeders (harvest_hn_hiring.py monthly, poll_remotive.py and poll_80k.py daily) + board dorks; append any UNFAMILIAR company (not in watchlist_companies.json, `enrolled`, or `rejected`) to `pending`. (3) Prefer sub-500. Reject Europe/APAC-only boards \u2014 their fit roles aren't US-reachable.",
-  "pending": [],
+  "pending": [
+    {
+      "name": "80,000 Hours",
+      "ats": "ashby",
+      "slug": "80000hours",
+      "source": "80K Hours Algolia API",
+      "first_seen": "2026-12-04",
+      "why": "80K Hours \u2014 'Expression of Interest, Operations' | Remote, Global, London, UK, Washington, DC metro area | \u00a367,000 - \u00a3101,000 (UK); $97,000 - $144,000 (US) | https://jobs.ashbyhq.com/80000hours/aa3ebe40-4e86-4ca3-a5d5-f451e7946a50?utm_source=80kwebsite"
+    },
+    {
+      "name": "HelloGov AI, Inc.",
+      "ats": null,
+      "slug": null,
+      "source": "BuiltIn directory",
+      "first_seen": "2026-12-04",
+      "why": "BuiltIn directory [US fully-remote, 51-500 employees, hiring]: 300 employees; offices Fully Remote, Spain, Peru, India; 3 open positions incl. Operations & Support (1); builtin.com/company/hellogov-ai-inc",
+      "needs_ats_resolution": true
+    },
+    {
+      "name": "Productive",
+      "ats": null,
+      "slug": null,
+      "source": "BuiltIn directory",
+      "first_seen": "2026-12-04",
+      "why": "BuiltIn directory [US fully-remote, 51-500 employees, hiring]: 180 employees; offices Fully Remote; 1 open positions incl. Operations & Support (1); builtin.com/company/productive",
+      "needs_ats_resolution": true
+    },
+    {
+      "name": "Splash Financial",
+      "ats": null,
+      "slug": null,
+      "source": "BuiltIn directory",
+      "first_seen": "2026-12-04",
+      "why": "BuiltIn directory [US fully-remote, 51-500 employees, hiring]: 164 employees; offices Fully Remote; 4 open positions incl. Operations & Support (1); builtin.com/company/splash-financial",
+      "needs_ats_resolution": true
+    },
+    {
+      "name": "SIG (Strata Information Group)",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04",
+      "why": "LinkedIn alert 2026-12-04: Salesforce Operation Manager & System Administrator [United States] (graded tier2c / us-national; linkedin job 4497813905)",
+      "needs_ats_resolution": true,
+      "card_title": "Salesforce Operation Manager & System Administrator",
+      "card_job_id": "4497813905",
+      "card_url": "https://www.linkedin.com/jobs/view/4497813905/",
+      "manual_review": true,
+      "manual_review_why": "Salesforce Operation Manager & System Administrator [United States] -- tier2c title, US (unspecified); LinkedIn job 4497813905"
+    },
+    {
+      "name": "Hagerty",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04",
+      "why": "LinkedIn alert 2026-12-03: Workforce Enablement Technology Manager [United States] (graded tier2 / us-national; linkedin job 4496936442)",
+      "needs_ats_resolution": true,
+      "card_title": "Workforce Enablement Technology Manager",
+      "card_job_id": "4496936442",
+      "card_url": "https://www.linkedin.com/jobs/view/4496936442/",
+      "manual_review": true,
+      "manual_review_why": "Workforce Enablement Technology Manager [United States] -- tier2 title, US (unspecified); LinkedIn job 4496936442"
+    },
+    {
+      "name": "Brunswick Corporation",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04",
+      "why": "LinkedIn alert 2026-12-03: Technical Account Manager [Atlanta, GA] (graded tier2 / atlanta; linkedin job 4497223773)",
+      "needs_ats_resolution": true,
+      "card_title": "Technical Account Manager",
+      "card_job_id": "4497223773",
+      "card_url": "https://www.linkedin.com/jobs/view/4497223773/",
+      "manual_review": true,
+      "manual_review_why": "Technical Account Manager [Atlanta, GA] -- tier2 title, Atlanta; LinkedIn job 4497223773"
+    },
+    {
+      "name": "Med Tech Solutions",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04",
+      "why": "LinkedIn alert 2026-12-04: Senior Salesforce Administrator [Santa Clarita, CA] (graded demoted / other; linkedin job 4497842517)",
+      "needs_ats_resolution": true,
+      "card_title": "Senior Salesforce Administrator",
+      "card_job_id": "4497842517",
+      "card_url": "https://www.linkedin.com/jobs/view/4497842517/"
+    },
+    {
+      "name": "Pond Lehocky Giordano Inc.",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04",
+      "why": "LinkedIn alert 2026-12-04: Salesforce Administrator [Philadelphia, PA] (graded demoted / other; linkedin job 4487033495)",
+      "needs_ats_resolution": true,
+      "card_title": "Salesforce Administrator",
+      "card_job_id": "4487033495",
+      "card_url": "https://www.linkedin.com/jobs/view/4487033495/"
+    },
+    {
+      "name": "Kastle Systems",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04",
+      "why": "LinkedIn alert 2026-12-04: National Service Leader [Atlanta, GA] (graded none / atlanta; linkedin job 4496671727)",
+      "needs_ats_resolution": true,
+      "card_title": "National Service Leader",
+      "card_job_id": "4496671727",
+      "card_url": "https://www.linkedin.com/jobs/view/4496671727/"
+    },
+    {
+      "name": "Penn Medicine, University of Pennsylvania Health System",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04",
+      "why": "LinkedIn alert 2026-12-04: CRM Administrator [Philadelphia, PA] (graded demoted / other; linkedin job 4496645407)",
+      "needs_ats_resolution": true,
+      "card_title": "CRM Administrator",
+      "card_job_id": "4496645407",
+      "card_url": "https://www.linkedin.com/jobs/view/4496645407/"
+    },
+    {
+      "name": "Medasource",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04",
+      "why": "LinkedIn alert 2026-12-04: Salesforce Adminsitrator [Hoboken, NJ] (graded none / other; linkedin job 4496666784)",
+      "needs_ats_resolution": true,
+      "card_title": "Salesforce Adminsitrator",
+      "card_job_id": "4496666784",
+      "card_url": "https://www.linkedin.com/jobs/view/4496666784/"
+    },
+    {
+      "name": "Gen AI Enable",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04",
+      "why": "LinkedIn alert 2026-12-04: AI Transformation Strategist [Pennsylvania, United States] (graded tier2b / other; linkedin job 4496768877)",
+      "needs_ats_resolution": true,
+      "card_title": "AI Transformation Strategist",
+      "card_job_id": "4496768877",
+      "card_url": "https://www.linkedin.com/jobs/view/4496768877/"
+    },
+    {
+      "name": "Adaptive Biotechnologies Corp.",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04",
+      "why": "LinkedIn alert 2026-12-03: Manager, Account Operations Specialists [United States] (graded none / us-national; linkedin job 4497202239)",
+      "needs_ats_resolution": true,
+      "card_title": "Manager, Account Operations Specialists",
+      "card_job_id": "4497202239",
+      "card_url": "https://www.linkedin.com/jobs/view/4497202239/"
+    },
+    {
+      "name": "Decisionly",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04",
+      "why": "LinkedIn alert 2026-12-03: Customer Solutions Manager [United States] (graded none / us-national; linkedin job 4497236973)",
+      "needs_ats_resolution": true,
+      "card_title": "Customer Solutions Manager",
+      "card_job_id": "4497236973",
+      "card_url": "https://www.linkedin.com/jobs/view/4497236973/"
+    },
+    {
+      "name": "Ecolab",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04",
+      "why": "LinkedIn alert 2026-12-03: AVP, Revenue Operations - Data Centers [Atlanta, GA] (graded none / atlanta; linkedin job 4497239408)",
+      "needs_ats_resolution": true,
+      "card_title": "AVP, Revenue Operations - Data Centers",
+      "card_job_id": "4497239408",
+      "card_url": "https://www.linkedin.com/jobs/view/4497239408/"
+    },
+    {
+      "name": "Mastercard",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-09-16",
+      "why": "LinkedIn alert 2026-12-04: Manager, Forward-Deployed AI Engineer \u2014 AI Mobilization & Transformation [Atlanta, GA] (graded tier2 / atlanta; linkedin job 4487435081); re-check of the 2026-09-16 no_board rejection",
+      "needs_ats_resolution": true,
+      "resurfaced": {
+        "date": "2026-12-04",
+        "kind": "no_board",
+        "rejected_date": "2026-09-16",
+        "card_company": "Mastercard"
+      },
+      "card_title": "Manager, Forward-Deployed AI Engineer \u2014 AI Mobilization & Transformation",
+      "card_job_id": "4487435081",
+      "card_url": "https://www.linkedin.com/jobs/view/4487435081/",
+      "manual_review": true,
+      "manual_review_why": "Manager, Forward-Deployed AI Engineer \u2014 AI Mobilization & Transformation [Atlanta, GA] -- tier2 title, Atlanta; LinkedIn job 4487435081"
+    },
+    {
+      "name": "Fortinet",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04",
+      "why": "LinkedIn alert 2026-12-03: Technical Account Manager [United States] (graded tier2 / us-national; linkedin job 4497879462); re-check of the 2026-08-17 no_board rejection",
+      "needs_ats_resolution": true,
+      "resurfaced": {
+        "date": "2026-12-04",
+        "kind": "no_board",
+        "rejected_date": "2026-08-17",
+        "card_company": "Fortinet"
+      },
+      "card_title": "Technical Account Manager",
+      "card_job_id": "4497879462",
+      "card_url": "https://www.linkedin.com/jobs/view/4497879462/",
+      "manual_review": true,
+      "manual_review_why": "Technical Account Manager [United States] -- tier2 title, US (unspecified); LinkedIn job 4497879462"
+    },
+    {
+      "name": "Evlo AI",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04",
+      "why": "LinkedIn alert 2026-12-04: Operations Manager [Atlanta, GA] (graded none / atlanta; linkedin job 4496647551); re-check of the 2026-07-29 no_board rejection",
+      "needs_ats_resolution": true,
+      "resurfaced": {
+        "date": "2026-12-04",
+        "kind": "no_board",
+        "rejected_date": "2026-07-29",
+        "card_company": "Evlo AI"
+      },
+      "card_title": "Operations Manager",
+      "card_job_id": "4496647551",
+      "card_url": "https://www.linkedin.com/jobs/view/4496647551/",
+      "manual_review": true,
+      "manual_review_why": "Operations Manager [Atlanta, GA] -- loose:tier1 title, Atlanta; LinkedIn job 4496647551"
+    },
+    {
+      "name": "PwC",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-09-27",
+      "why": "LinkedIn alert 2026-12-03: Client Engagement Lead-Senior Manager [Atlanta, GA] (graded tier2 / atlanta; linkedin job 4497043540); re-check of the 2026-09-27 throttled rejection",
+      "needs_ats_resolution": true,
+      "resurfaced": {
+        "date": "2026-12-04",
+        "kind": "throttled",
+        "rejected_date": "2026-09-27",
+        "card_company": "PwC"
+      },
+      "card_title": "Client Engagement Lead-Senior Manager",
+      "card_job_id": "4497043540",
+      "card_url": "https://www.linkedin.com/jobs/view/4497043540/",
+      "manual_review": true,
+      "manual_review_why": "Client Engagement Lead-Senior Manager [Atlanta, GA] -- tier2 title, Atlanta; LinkedIn job 4497043540"
+    },
+    {
+      "name": "General Dynamics Information Technology",
+      "ats": null,
+      "slug": null,
+      "source": "LinkedIn alert",
+      "first_seen": "2026-09-27",
+      "why": "LinkedIn alert 2026-12-04: Implementation Manager [United States] (graded tier2 / us-national; linkedin job 4497244118); re-check of the 2026-09-27 throttled rejection",
+      "needs_ats_resolution": true,
+      "resurfaced": {
+        "date": "2026-12-04",
+        "kind": "throttled",
+        "rejected_date": "2026-09-27",
+        "card_company": "General Dynamics Information Technology"
+      },
+      "card_title": "Implementation Manager",
+      "card_job_id": "4497244118",
+      "card_url": "https://www.linkedin.com/jobs/view/4497244118/",
+      "manual_review": true,
+      "manual_review_why": "Implementation Manager [United States] -- tier2 title, US (unspecified); LinkedIn job 4497244118"
+    }
+  ],
   "enrolled": [
     {
       "name": "Clio",
@@ -5747,6 +6033,24 @@
       "via": "harvest_ats.py",
       "source": "LinkedIn alert",
       "first_seen": "2026-12-03"
+    },
+    {
+      "name": "Aledade",
+      "ats": "lever",
+      "slug": "aledade",
+      "enrolled_date": "2026-12-04",
+      "via": "harvest_ats.py",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04"
+    },
+    {
+      "name": "Influ2",
+      "ats": "lever",
+      "slug": "influ2",
+      "enrolled_date": "2026-12-04",
+      "via": "harvest_ats.py",
+      "source": "LinkedIn alert",
+      "first_seen": "2026-12-04"
     }
   ],
   "rejected": [
@@ -34465,7 +34769,9 @@
       "card_url": "https://www.linkedin.com/jobs/view/4485530992/",
       "source": "LinkedIn alert",
       "first_seen": "2026-11-30",
-      "manual_review_surfaced": true
+      "manual_review_surfaced": true,
+      "weekly_report_surfaced": true,
+      "weekly_report_surfaced_date": "2026-12-04"
     },
     {
       "name": "Kraken",
@@ -34484,7 +34790,9 @@
       "card_url": "https://www.linkedin.com/jobs/view/4486546355/",
       "source": "LinkedIn alert",
       "first_seen": "2026-11-30",
-      "manual_review_surfaced": true
+      "manual_review_surfaced": true,
+      "weekly_report_surfaced": true,
+      "weekly_report_surfaced_date": "2026-12-04"
     },
     {
       "name": "EY",
@@ -34505,7 +34813,9 @@
       "first_seen": "2026-11-30",
       "resurfaced_recheck": "2026-11-30",
       "superseded_note": "Supersedes the 2026-08-26 record: Board resolves and is live (5 jobs) but ZERO qualifying fit-titles at harvest time: no tier1/tier2/tier2c anywhere US-reachable, and no tier...",
-      "manual_review_surfaced": true
+      "manual_review_surfaced": true,
+      "weekly_report_surfaced": true,
+      "weekly_report_surfaced_date": "2026-12-04"
     },
     {
       "name": "Sage",
@@ -34526,7 +34836,9 @@
       "first_seen": "2026-11-30",
       "resurfaced_recheck": "2026-11-30",
       "superseded_note": "Supersedes the 2026-08-21 record: Board resolves and is live (5 jobs) but ZERO qualifying fit-titles at harvest time: no tier1/tier2/tier2c anywhere US-reachable, and no tier...",
-      "manual_review_surfaced": true
+      "manual_review_surfaced": true,
+      "weekly_report_surfaced": true,
+      "weekly_report_surfaced_date": "2026-12-04"
     },
     {
       "name": "Southern Company Gas",
@@ -34591,7 +34903,9 @@
       "card_url": "https://www.linkedin.com/jobs/view/4488436211/",
       "source": "LinkedIn alert",
       "first_seen": "2026-12-01",
-      "manual_review_surfaced": true
+      "manual_review_surfaced": true,
+      "weekly_report_surfaced": true,
+      "weekly_report_surfaced_date": "2026-12-04"
     },
     {
       "name": "CollegeVine",

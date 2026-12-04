@@ -54,7 +54,7 @@
         "notes": "Discovers Ashby-hosted companies NOT on the watchlist. Returns ~10 results; scan for UNFAMILIAR company names (skip ones already on the watchlist). When a new company appears, verify its board (pipeline/verify_workday.py pattern or a direct Ashby API check) and add it to the watchlist so the poller scans its full roster going forward. Added 2026-06-25. 'enablement' added 2026-07-13 after Superhuman's Partner Technical Enablement Manager (Tier-3 target title class, Remote US, $154K-200K) was invisible to all three board dorks — none carried an enablement term.",
         "status": "active",
         "frequency": "daily",
-        "last_run": "2026-12-01"
+        "last_run": "2026-12-04"
       },
       {
         "name": "Greenhouse Boards - Target Roles",
@@ -110,7 +110,7 @@
         "notes": "Catches AI-native, AI-safety, AI-security, and AI-governance orgs that are off the watchlist and whose fitting roles may be titled differently (e.g. 'Operations Generalist'). Vertical/company discovery, not title-keyed — surface the COMPANY, then verify board + add to watchlist so the poller scans its full roster. Apply AI bonus (+20) to in-vertical hits. Added 2026-06-25 after a manually-found FAR.AI role exposed that the discovery layer was too title-narrow; 'AI security'/'AI governance'/'technical account' added 2026-07-02 after WitnessAI (AI security, 102 people, Atlanta-hybrid TAM) was invisible to this query for the same reason.",
         "status": "active",
         "frequency": "daily",
-        "last_run": "2026-12-01"
+        "last_run": "2026-12-04"
       },
       {
         "name": "80,000 Hours Job Board (EA/AI-safety/public-good orgs)",
@@ -198,7 +198,7 @@
         "notes": "Added 2026-07-14 after a test run found this ATS type had zero discovery coverage despite poll_ats.py supporting it (see _smartrecruiters_notes). Surfaced Nexthink (multiple live CSM/Senior CSM reqs across US cities) on the first run. Same enroll guidance as the Ashby/Greenhouse/Lever dorks: surface unfamiliar companies, verify the board via the SmartRecruiters postings API, add to watchlist.",
         "status": "active",
         "frequency": "daily",
-        "last_run": "2026-12-01"
+        "last_run": "2026-12-04"
       },
       {
         "name": "Pinpoint Boards - Target Roles",
@@ -206,7 +206,7 @@
         "notes": "Added 2026-08-12, same day fetch_pinpoint() shipped in poll_ats.py (see _pinpoint_notes). Prompted by Napier AI, a user-surfaced miss that turned out to be a clean public JSON API the whole time -- pure discovery gap, not a structural one. First run surfaced Portnox (network-access-control security vendor). Same enroll guidance as the other board dorks: surface unfamiliar companies, verify the board via harvest_ats.py (now covers pinpoint), add to watchlist. Note in the query results: pinpointhq.com's own marketing pages (comparison pages, their own careers/customer-support content) show up as noise -- filter to actual {company}.pinpointhq.com subdomains.",
         "status": "active",
         "frequency": "daily",
-        "last_run": "2026-12-01"
+        "last_run": "2026-12-04"
       },
       {
         "name": "Recent Funding (Passion/Tooling Verticals)",
@@ -222,7 +222,7 @@
         "notes": "Added 2026-08-12, same day fetch_rippling() shipped in poll_ats.py (see _rippling_notes). Prompted by Nerdio, a user-surfaced miss on the same pattern as Napier AI/Pinpoint above. First run surfaced Rippling itself (the ATS vendor -- ironic, but its own careers board runs on its own product), Supper, gaiia, Tixr, Routeware, and Kion; 3 enrolled with real tier2 fit (Supper, Routeware, Kion), 2 rejected no-fit (Tixr, and Portnox from the Pinpoint dork above), 2 unresolved by slug guessing (Rippling itself -- its board's __NEXT_DATA__ payload has an EMPTY dehydratedState.queries for reasons not yet understood, possibly a board-size-dependent rendering path on Rippling's platform; and gaiia, whose real slug is 'gaiias-open-positions' -- note the extra 's', a name/slug mismatch no variant list would catch). Same enroll guidance as the other board dorks.",
         "status": "active",
         "frequency": "daily",
-        "last_run": "2026-12-01"
+        "last_run": "2026-12-04"
       },
       {
         "name": "Workable Boards - Target Roles",
@@ -230,7 +230,7 @@
         "notes": "Added 2026-08-21. Closes a straightforward coverage hole: poll_ats.py has spoken Workable since 2026-07-27 (fetch_workable), and every other supported ATS had a board dork here (Ashby, Greenhouse, Lever, SmartRecruiters, Workday, Pinpoint, Rippling) EXCEPT Workable. So the poller could read those boards but discovery never looked for them, and a Workable-hosted company could only ever arrive by some other channel naming it first. First run returned 6 live boards, all previously unknown: ZeroFox, Burq, SchooLinks, Prosci, Passion.io, Hireframe. Worth noting the first-run yield was 0 enrollments, not because the boards were dead but because the fit-titles were all tier3 outside Atlanta/remote-US (ZeroFox Baltimore, SchooLinks Austin), which is the tier3 location gate behaving correctly. Judge this source over a few weeks, not on day one. Same enroll guidance as the other board dorks. NOTE: the daily source list is now 18 entries and a single run has repeatedly failed to get through them all -- if budget forces a choice, this one is newer evidence than the Tier-1 Manager-Title Sweep, which returned 8 results and 0 new companies on 2026-08-21.",
         "status": "active",
         "frequency": "daily",
-        "last_run": "2026-12-01"
+        "last_run": "2026-12-04"
       }
     ],
     "rotation_per_run": 6,
@@ -265,7 +265,7 @@
         "name": "Microsoft",
         "why": "Atlanta presence, large CX/support org. Custom careers site.",
         "query": "site:jobs.careers.microsoft.com (\"customer success\" OR \"support\" OR \"technical account manager\") Atlanta",
-        "last_checked": "2026-11-30",
+        "last_checked": "2026-12-04",
         "last_hit": "2026-11-26 (direct read of the board): Customer Experience Engineering Manager (Atlanta + 3, people manager, $142.8K-$274.8K, job 200065641, posted Nov 11); read in Chrome, the Eightfold API 403s outside the page.",
         "query_needs_repair": true,
         "careers_url": "https://apply.careers.microsoft.com/"
@@ -274,7 +274,7 @@
         "name": "Apple",
         "why": "Atlanta presence. AppleCare support org. Custom careers site.",
         "query": "site:jobs.apple.com (\"support\" OR \"customer\" OR \"AppleCare\") manager Atlanta",
-        "last_checked": "2026-11-30",
+        "last_checked": "2026-12-04",
         "last_hit": "2026-11-26 (direct read of the board): no fit; Atlanta has retail, ML data ops, and internships only.",
         "careers_url": "https://jobs.apple.com/en-us/search"
       },
@@ -282,7 +282,7 @@
         "name": "Meta",
         "why": "Atlanta office. Custom careers site.",
         "query": "site:metacareers.com (\"customer success\" OR \"support\" OR \"operations manager\") Atlanta",
-        "last_checked": "2026-12-01",
+        "last_checked": "2026-12-04",
         "last_hit": "2026-11-26 (direct read of the board): no fit; Atlanta has 5 legal and reporting roles, remote-US support hits are data center network engineers.",
         "careers_url": "https://www.metacareers.com/jobsearch/"
       },
@@ -6281,7 +6281,8 @@
       "wd_tenant": "repay",
       "wd_site": "REPAYCareers",
       "score_bonus": 0,
-      "bonus_reason": "Neither (+0): payment processing for verticals (loan repayment, B2B AP/AR); fintech, not AI-native and not developer/infra tooling."
+      "bonus_reason": "Neither (+0): payment processing for verticals (loan repayment, B2B AP/AR); fintech, not AI-native and not developer/infra tooling.",
+      "headcount_band": "201-500"
     },
     {
       "name": "Stord",
@@ -8024,7 +8025,8 @@
       "enrolled_via": "harvest_ats.py automated slug resolution",
       "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (2 jobs) with 1 fit-titles at harvest time (1 tier2), e.g. 'Technical Account Manager (TAM)' [New York/Remote]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty. Sells Opik, open-source LLM and agent evals and tracing (comet.com). 'Technical Account Manager' (New York/Remote) and 'Deployment Engineer' (USA, Remote) open on 2026-10-10. Priority raised to high on 2026-10-10 in the agent-monitoring sweep (Aneesh's ask).",
       "score_bonus": 30,
-      "bonus_reason": "AI/ML platform + developer/infra tooling (+30, pre-clamped at the +30 company-bonus cap; do NOT add more on top) (classified 2026-10-10). ML experiment tracking plus Opik, LLM/agent evals and tracing for developers."
+      "bonus_reason": "AI/ML platform + developer/infra tooling (+30, pre-clamped at the +30 company-bonus cap; do NOT add more on top) (classified 2026-10-10). ML experiment tracking plus Opik, LLM/agent evals and tracing for developers.",
+      "board_status": "404_seen_2026-12-04"
     },
     {
       "name": "Teal Communications, Inc.",
@@ -8417,8 +8419,9 @@
       "priority": "low",
       "enrolled_date": "2026-10-09",
       "enrolled_via": "harvest_ats.py automated slug resolution",
-      "needs_vertical_classification": true,
-      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (18 jobs) with 2 fit-titles at harvest time (1 tier2, 1 tier3(location-gated)), e.g. 'AI Solutions Architect' [Atlanta, GA, New York, NY, or Remote, US]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (18 jobs) with 2 fit-titles at harvest time (1 tier2, 1 tier3(location-gated)), e.g. 'AI Solutions Architect' [Atlanta, GA, New York, NY, or Remote, US]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty.",
+      "score_bonus": 20,
+      "bonus_reason": "AI/ML platform (+20): AI-powered HCP engagement engine for pharma; the product is the AI messaging and targeting system (classified 2026-12-04)"
     },
     {
       "name": "PayPal",
@@ -8698,8 +8701,9 @@
       "priority": "low",
       "enrolled_date": "2026-10-12",
       "enrolled_via": "harvest_ats.py automated slug resolution",
-      "needs_vertical_classification": true,
-      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (31 jobs, newest posting 2026-10-12) with 1 fit-titles at harvest time (1 tier2c), e.g. 'Revenue Operations Business Applications Manager' [United States - Remote]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (31 jobs, newest posting 2026-10-12) with 1 fit-titles at harvest time (1 tier2c), e.g. 'Revenue Operations Business Applications Manager' [United States - Remote]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty.",
+      "score_bonus": 20,
+      "bonus_reason": "Developer/infra tooling (+20): digital identity, anti-fraud, and e-signature security platform, i.e. security tooling (classified 2026-12-04)"
     },
     {
       "name": "Sharecare",
@@ -8708,11 +8712,12 @@
       "priority": "low",
       "enrolled_date": "2026-10-12",
       "enrolled_via": "harvest_ats.py automated slug resolution",
-      "needs_vertical_classification": true,
       "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (41 jobs, newest posting 2026-10-09) with 1 fit-titles at harvest time (1 tier1), e.g. 'Manager, Central Operations Quality Support - Remote' [Remote]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty.",
       "wd_host": "sharecare.wd1.myworkdayjobs.com",
       "wd_tenant": "sharecare",
-      "wd_site": "sharecare_careers"
+      "wd_site": "sharecare_careers",
+      "score_bonus": 0,
+      "bonus_reason": "No vertical bonus (0): digital health and wellbeing platform; neither AI-native nor a tooling product. Health is handled by passion_domains at scoring time (classified 2026-12-04)"
     },
     {
       "name": "Yoodli",
@@ -9730,7 +9735,9 @@
       "enrolled_via": "harvest_ats.py automated slug resolution",
       "needs_vertical_classification": true,
       "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (7 jobs, newest posting 2026-10-01) with 1 fit-titles at harvest time (1 tier2), e.g. 'Technical Project Manager' [United States]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty.",
-      "board_status": "404_seen_2026-12-02"
+      "board_status": "404_confirmed",
+      "recheck_after": "2026-12-11",
+      "board_status_note": "2026-12-04: second 404 (first seen 2026-12-02); confirmed, recheck in 7 days."
     },
     {
       "name": "ShopMy",
@@ -10590,6 +10597,26 @@
       "enrolled_via": "harvest_ats.py automated slug resolution",
       "needs_vertical_classification": true,
       "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (86 jobs, newest posting 2026-12-02) with 2 fit-titles at harvest time (1 tier2, 1 tier3(location-gated)), e.g. 'Regional Vice President, Strategic Solution Engineering (Cen' [US, Remote]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+    },
+    {
+      "name": "Aledade",
+      "ats": "lever",
+      "slug": "aledade",
+      "priority": "low",
+      "enrolled_date": "2026-12-04",
+      "enrolled_via": "harvest_ats.py automated slug resolution",
+      "needs_vertical_classification": true,
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (51 jobs, newest posting 2026-12-01) with 2 fit-titles at harvest time (2 tier2), e.g. 'Operations and AI Enablement Manager, Remote' [Remote, United States]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
+    },
+    {
+      "name": "Influ2",
+      "ats": "lever",
+      "slug": "influ2",
+      "priority": "low",
+      "enrolled_date": "2026-12-04",
+      "enrolled_via": "harvest_ats.py automated slug resolution",
+      "needs_vertical_classification": true,
+      "reason": "Auto-enrolled by the ATS harvest layer. Board verified live (3 jobs, newest posting 2026-12-02) with 1 fit-titles at harvest time (1 tier2c), e.g. 'Revenue Operations Manager' [United States]. Qualifying tiers: tier1/tier2/tier2c anywhere US-reachable, plus tier3 in Atlanta or remote-US only. Enrolled at LOW priority by design: auto-enrollment should not outrank hand-vetted companies. Prune via --prune if the board goes dead or fit-space-empty."
     }
   ]
 }
