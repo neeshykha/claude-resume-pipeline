@@ -78,6 +78,7 @@ import ats_adp  # noqa: E402  (needs SCRIPT_DIR on the path first)
 import ats_icims  # noqa: E402
 import ats_gem  # noqa: E402
 import ats_successfactors  # noqa: E402  (SuccessFactors JD fetch; shares its parser)
+import ats_wd_mirror  # noqa: E402  (Workday boards read from the employer's site, D72)
 
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
                     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
@@ -897,7 +898,43 @@ def fetch_successfactors(url):
     return ats_successfactors.fetch_jd_successfactors(url, get=get)
 
 
-FETCHERS = (fetch_ashby, fetch_workday, fetch_greenhouse, fetch_lever,
+_MIRROR_HOSTS = None
+
+
+def _mirror_hosts():
+    """Hosts of the employer sites some Workday boards are read from (watchlist `wd_mirror`)."""
+    global _MIRROR_HOSTS
+    if _MIRROR_HOSTS is None:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "watchlist_companies.json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                companies = json.load(f).get("companies", [])
+        except (OSError, ValueError):
+            companies = []
+        _MIRROR_HOSTS = {urllib.parse.urlsplit(c["wd_mirror"].get("url", "")).netloc.lower()
+                         for c in companies if isinstance(c.get("wd_mirror"), dict)} - {""}
+    return _MIRROR_HOSTS
+
+
+def fetch_wd_mirror(url):
+    """A role page on an employer site that stands in for its Workday board (D72).
+
+    Those pages carry a JSON-LD JobPosting with the full description; the request uses the
+    poller's own User-Agent, as the board read does, not this file's browser one.
+    """
+    if urllib.parse.urlsplit(url).netloc.lower() not in _mirror_hosts():
+        return None
+    rec = ats_wd_mirror.fetch_jd(url)
+    if rec is None:
+        return {"ats": "workday", "error": "no JSON-LD JobPosting on the employer's role page"}
+    return {"ats": "workday", "title": rec["title"], "location": rec["location"],
+            "remote": rec["remote"], "posted": rec["posted"], "salary": None,
+            "body": strip_html(rec["body"])}
+
+
+# fetch_wd_mirror goes first: it matches by exact host, and the host-agnostic path matches
+# further down (Paylocity, SuccessFactors) would otherwise claim its /job/ URLs.
+FETCHERS = (fetch_wd_mirror, fetch_ashby, fetch_workday, fetch_greenhouse, fetch_lever,
             fetch_smartrecruiters, fetch_comeet, fetch_paylocity, fetch_workable,
             fetch_ukg, fetch_adp, fetch_icims, fetch_gem, fetch_successfactors)
 

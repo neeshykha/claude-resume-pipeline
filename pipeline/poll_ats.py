@@ -44,6 +44,7 @@ import countries  # noqa: E402  (needs SCRIPT_DIR on the path first)
 import ats_icims  # noqa: E402  (leaf module: parser + URL builder shared with harvest_ats.py)
 import ats_gem  # noqa: E402  (Gem's fetch/parse logic; see its module docstring)
 import ats_successfactors  # noqa: E402  (SuccessFactors fetch/parse; see module docstring)
+import ats_wd_mirror  # noqa: E402  (Workday boards read from the employer's own site, D72)
 
 # ── Config plumbing ──────────────────────────────────────────────────────────
 # Single source of truth is watchlist_companies.json. Endpoints, the salary
@@ -80,6 +81,10 @@ WORKDAY_MAX_POSTINGS = 1000
 #     sends 4 refused requests on a dead day instead of D68's ~120.
 #   - No board starts after WORKDAY_WALK_BUDGET seconds. Boards it doesn't reach aren't
 #     errors: they're first in line next run.
+# D72 (2026-12-07): by 12-07 the challenge met the script on every Workday page, robots.txt
+# included, and the walk read 1 board. A board whose watchlist entry has a `wd_mirror` is read
+# from the employer's own careers site instead (ats_wd_mirror.py), in the main pass, and never
+# enters the walk. The other boards stay in the walk.
 WORKDAY_PACE = 1.5
 WORKDAY_PACE_JITTER = 0.25
 WORKDAY_BLOCK_WAITS = (60, 180, 600)
@@ -1119,6 +1124,9 @@ def extract_posted_date(job_data: dict, ats: str) -> date | None:
             # (Added 2026-07-19: Workday hosts the enterprise segment where
             # stale postings are common — Cengage's Sr Manager Customer
             # Support was 19 days old and only discoverable via JD fetch.)
+            # A board read from the employer's own site (D72) carries a real date.
+            if job_data.get("_posted_date"):
+                return date.fromisoformat(job_data["_posted_date"][:10])
             raw = (job_data.get("_posted") or "").lower()
             if "today" in raw:
                 return date.today()
@@ -1762,12 +1770,13 @@ def _poll_order(companies: list, state: dict, reads: dict | None = None,
     more than the ladder holds ends the walk, and so does WORKDAY_WALK_BUDGET (no board, and
     no wait, starts past it). On a stop, state["stopped"] says why, state["blocked"] is the
     board the last 429 came from, and state["not_reached"] lists the boards never yielded.
-    Lane-marked Workday entries stay in the main pass, where poll_all skips them."""
+    Lane-marked Workday entries stay in the main pass, where poll_all skips them, and so do
+    entries with a `wd_mirror`, which are read from the employer's own site (D72)."""
     sleep = sleep or time.sleep
     clock = clock or time.monotonic
     walk = []
     for c in companies:
-        if c.get("ats") == "workday" and not c.get("lane"):
+        if c.get("ats") == "workday" and not c.get("lane") and not c.get("wd_mirror"):
             walk.append(c)
             continue
         yield c, False
@@ -2674,10 +2683,13 @@ def poll_all(run_date: date, fail_memory: bool = True) -> dict:
         "workday_read": 0,
         "workday_429": 0,
         "workday_not_reached": 0,
+        "workday_mirror_read": 0,
+        "workday_mirror_failed": [],
     }
 
     # Workday boards are read after everything else, longest-unread first, paced (D71).
-    has_walk = any(c.get("ats") == "workday" and not c.get("lane") for c in companies)
+    has_walk = any(c.get("ats") == "workday" and not c.get("lane") and not c.get("wd_mirror")
+                   for c in companies)
     wd_reads = load_workday_reads() if has_walk else {}
     wd_state, wd_resume, wd_refused = {}, {}, {}
     _WD_PACER.reset()
@@ -2706,6 +2718,13 @@ def poll_all(run_date: date, fail_memory: bool = True) -> dict:
             jobs = fetch_smartrecruiters(slug)
         elif ats == "workable":
             jobs = fetch_workable(slug)
+        elif ats == "workday" and company.get("wd_mirror"):
+            # The employer's own careers site, in the main pass, never Workday (D72).
+            jobs = ats_wd_mirror.fetch(company)
+            if jobs and "_error" in jobs[0]:
+                stats["workday_mirror_failed"].append(name)
+            else:
+                stats["workday_mirror_read"] += 1
         elif ats == "workday":
             jobs = fetch_workday(company, resume=wd_resume.pop(_workday_key(company), None))
         elif ats == "pinpoint":
@@ -2908,6 +2927,10 @@ def poll_all(run_date: date, fail_memory: bool = True) -> dict:
                 seen_url = (seen_entry.get("url") or "").rstrip("/").lower()
                 new_url = (apply_url or "").rstrip("/").lower()
                 same_url = bool(seen_url and new_url and seen_url == new_url)
+                # A board read from the employer's site (D72) links its own page; phenom
+                # sites also give the Workday URL a role was first seen under.
+                wd_url = (job_data.get("_workday_url") or "").rstrip("/").lower()
+                same_url = same_url or bool(seen_url and wd_url and seen_url == wd_url)
                 # An already-applied posting must never resurface as "new" just
                 # because it's been open long enough to outlive the 30-day
                 # dedup window (observed 2026-07-06: Assembled's Enterprise
@@ -3064,6 +3087,13 @@ def poll_all(run_date: date, fail_memory: bool = True) -> dict:
             + (f"; oldest unread last read {unread[0][0]}" if unread else "")
             + (f"; stopped: {stopped}" if stopped else ""))
         stats["workday_unread"] = [f"{n} (last read {d})" for d, n in unread]
+    mirrors = [c for c in companies
+               if c.get("ats") == "workday" and c.get("wd_mirror") and not c.get("lane")]
+    if mirrors:
+        failed = stats["workday_mirror_failed"]
+        stats["workday_mirrors"] = (
+            f"read {stats['workday_mirror_read']} of {len(mirrors)} boards from the "
+            f"employer's own site" + (f"; failed: {', '.join(failed)}" if failed else ""))
 
     def pre_score_job(job: dict, default_title_prescore: int = 15) -> int:
         """Shared pre-score formula. Used for exact `matched` titles (where
@@ -3593,6 +3623,8 @@ def main():
     for j in results.get("industry_excluded", []):
         print(f"    [{j['term']}] {j['company']}: {j['title']}")
     print(f"ATS errors: {s['errors']}")
+    if s.get("workday_mirrors"):
+        print(f"Workday mirrors: {s['workday_mirrors']}")
     if s.get("workday_walk"):
         print(f"Workday walk: {s['workday_walk']}")
     if results["errors"]:

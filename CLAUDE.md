@@ -932,6 +932,15 @@ the incident that set it.
   [D68](DECISIONS.md#d68-linkedin-and-workday-throttling-ate-two-sources),
   [D70](DECISIONS.md#d70-the-linkedin-walk-slowed-again),
   [D71](DECISIONS.md#d71-workday-reads-got-their-own-walk)
+- **Four Workday boards are read from the employer's own site (2026-12-07).** By 12-07 the
+  challenge met the script on every Workday page, robots.txt included. A Workday entry with a
+  `wd_mirror` object (Trimble, Palo Alto Networks, US Bank, Philips) is read by
+  `ats_wd_mirror.py` from that employer's Paradox, TalentBrew, or Phenom site in the main pass
+  and skips the walk; postings keep `ats: "workday"` and the slug, so dedup and scoring don't
+  change. Seven Workday-only boards carry a `manual_check` object and get the weekly Chrome
+  read in the manual-checks skill. A mirror that refuses is that day's error; nothing changes
+  how the request looks. `pipeline/test_wd_mirror.py` covers it.
+  [D72](DECISIONS.md#d72-four-workday-boards-read-from-the-employers-own-site)
 
 ## Job Search Dashboard (built 2026-09-19)
 

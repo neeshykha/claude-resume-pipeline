@@ -416,6 +416,17 @@ reads Workday (`poll_lane.py`, `harvest_ats.py`, `jd_prefetch.py`, `fetch_jd.py`
 Workday URL): they share one limit. Steps that don't touch Workday (`read_feeds.py`, the
 LinkedIn steps, `poll_builtin.py`) can run alongside it.
 
+**Workday mirrors (2026-12-07, D72).** By 12-07 the challenge met the poller on every Workday
+page and the walk read 1 board. Four Workday boards (Trimble, Palo Alto Networks, US Bank,
+Philips) are now read from the employer's own careers site in the main pass (`wd_mirror` on
+the watchlist entry) and never enter the walk, which keeps the other 55. Their postings carry
+`ats: "workday"` and score and tailor as before; their links go to the employer's site, and
+`fetch_jd.py` reads those pages, not Workday. The summary says `Workday mirrors: read N of 4
+boards from the employer's own site`; copy it into `pipeline_notes` next to the walk line. A
+mirror that failed is named there and in `errors`. One failed day isn't a run problem; the
+same board failing three runs in a row is an alert (the site moved or began refusing). Never
+retry a mirror with a different User-Agent or any other change to how the request looks.
+
 Then read the output. It contains: top-40 `matched` (pre-scored, deduped, diversity-capped
 at 2/company, and **balanced**: ≥10 slots each reserved for sub-500 companies and for
 larger/unknown-size companies, remainder by score), `near_window` (see below), up to 20

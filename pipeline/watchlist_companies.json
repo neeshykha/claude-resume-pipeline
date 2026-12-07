@@ -1347,6 +1347,12 @@
       "wd_host": "usbank.wd1.myworkdayjobs.com",
       "wd_tenant": "usbank",
       "wd_site": "US_Bank_Careers",
+      "wd_mirror": {
+        "kind": "phenom",
+        "url": "https://careers.usbank.com/global/en",
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72); this site lists the same requisitions"
+      },
       "priority": "low",
       "headcount_band": "2000+",
       "enrolled_date": "2026-08-18",
@@ -2626,6 +2632,12 @@
       "wd_host": "genesys.wd1.myworkdayjobs.com",
       "wd_tenant": "genesys",
       "wd_site": "Genesys",
+      "manual_check": {
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72) and this employer has no careers site of its own that lists the roles; read weekly in Chrome by the manual-checks skill. The walk still polls it.",
+        "last_checked": null,
+        "last_hit": null
+      },
       "priority": "high",
       "reason": "CCaaS leader, agentic AI experience orchestration. Added 2026-06-25 (verified live: 235 jobs). Roles: Senior Manager Customer Success, AI Implementation Principal Consultant, Professional Services. Maven-adjacent contact center AI.",
       "score_bonus": 15,
@@ -3531,6 +3543,12 @@
       "wd_host": "salesforce.wd12.myworkdayjobs.com",
       "wd_tenant": "salesforce",
       "wd_site": "External_Career_Site",
+      "manual_check": {
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72) and this employer has no careers site of its own that lists the roles; read weekly in Chrome by the manual-checks skill. The walk still polls it.",
+        "last_checked": null,
+        "last_hit": null
+      },
       "priority": "high",
       "headcount_band": "2000+",
       "enrolled_date": "2026-07-27",
@@ -3546,6 +3564,12 @@
       "wd_host": "zendesk.wd1.myworkdayjobs.com",
       "wd_tenant": "zendesk",
       "wd_site": "zendesk",
+      "manual_check": {
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72) and this employer has no careers site of its own that lists the roles; read weekly in Chrome by the manual-checks skill. The walk still polls it.",
+        "last_checked": null,
+        "last_hit": null
+      },
       "priority": "high",
       "headcount_band": "2000+",
       "enrolled_date": "2026-07-27",
@@ -3664,6 +3688,12 @@
       "wd_host": "redhat.wd5.myworkdayjobs.com",
       "wd_tenant": "redhat",
       "wd_site": "Jobs",
+      "manual_check": {
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72) and this employer has no careers site of its own that lists the roles; read weekly in Chrome by the manual-checks skill. The walk still polls it.",
+        "last_checked": null,
+        "last_hit": null
+      },
       "priority": "high",
       "headcount_band": "2000+",
       "reason": "Enterprise open source (Linux/OpenShift/Ansible), IBM subsidiary. Verified live Workday CXS 2026-07-29 (site 'Jobs'): 50 matching, including 'Security Technical Account Manager - Project Lightwell' (Boston) and 'OpenShift Technical Account Manager'. Red Hat is one of the few large employers that runs a genuine, large TAM organization -- tier-2 exact title at scale. Site name required a WebSearch fallback; the guess matrix missed it.",
@@ -3752,6 +3782,12 @@
       "wd_host": "crowdstrike.wd5.myworkdayjobs.com",
       "wd_tenant": "crowdstrike",
       "wd_site": "crowdstrikecareers",
+      "manual_check": {
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72) and this employer has no careers site of its own that lists the roles; read weekly in Chrome by the manual-checks skill. The walk still polls it.",
+        "last_checked": null,
+        "last_hit": null
+      },
       "priority": "medium",
       "headcount_band": "2000+",
       "reason": "Endpoint/cloud security platform. Verified live Workday CXS 2026-07-29 (site 'crowdstrikecareers'): 71 matching, including 'Manager, Platform Professional Services' (Remote, tier-2 title). Site name required a WebSearch fallback.",
@@ -3767,6 +3803,12 @@
       "wd_host": "trimble.wd1.myworkdayjobs.com",
       "wd_tenant": "trimble",
       "wd_site": "TrimbleCareers",
+      "wd_mirror": {
+        "kind": "paradox",
+        "url": "https://trimblecareers.trimble.com/jobs",
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72); this site lists the same requisitions"
+      },
       "priority": "medium",
       "headcount_band": "2000+",
       "reason": "Positioning, modeling and connectivity hardware/software for construction, agriculture and transportation: industrial-IoT adjacent (consider the IoT +15 at Step 2c) and touches the agriculture passion domain. Verified live Workday CXS 2026-07-29 (site 'TrimbleCareers'): 91 matching, several Customer Success Manager roles plus the 'Operations Manager' (Sunnyvale) that appeared in the LinkedIn alert which surfaced this company.",
@@ -3782,6 +3824,12 @@
       "wd_host": "motorolasolutions.wd5.myworkdayjobs.com",
       "wd_tenant": "motorolasolutions",
       "wd_site": "careers",
+      "manual_check": {
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72) and this employer has no careers site of its own that lists the roles; read weekly in Chrome by the manual-checks skill. The walk still polls it.",
+        "last_checked": null,
+        "last_hit": null
+      },
       "priority": "medium",
       "headcount_band": "2000+",
       "reason": "Public-safety and enterprise security communications (land mobile radio, video, command centre software): IoT/physical-world adjacent. Verified live Workday CXS 2026-07-29 (site 'careers'): 339 matching, many Customer Success Manager and Customer Success Advocate roles. Resolved by the guess matrix without needing a search.",
@@ -4287,6 +4335,12 @@
       "wd_host": "philips.wd3.myworkdayjobs.com",
       "wd_tenant": "philips",
       "wd_site": "jobs-and-careers",
+      "wd_mirror": {
+        "kind": "phenom",
+        "url": "https://www.careers.philips.com/global/en",
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72); this site lists the same requisitions"
+      },
       "priority": "high",
       "headcount_band": "2000+",
       "enrolled_date": "2026-08-06",
@@ -6203,6 +6257,12 @@
       "wd_host": "devoted.wd1.myworkdayjobs.com",
       "wd_tenant": "devoted",
       "wd_site": "Devoted",
+      "manual_check": {
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72) and this employer has no careers site of its own that lists the roles; read weekly in Chrome by the manual-checks skill. The walk still polls it.",
+        "last_checked": null,
+        "last_hit": null
+      },
       "headcount_band": "2000+",
       "score_bonus": 0,
       "bonus_reason": "Neither (+0, classified 2026-09-16). Medicare Advantage health plan plus its own care delivery arm. Not AI-native and not developer/infra tooling. Note that health tech is a passion domain, which is applied at scoring time from _scoring_config -> passion_domains and is deliberately not encoded here."
@@ -6309,6 +6369,12 @@
       "wd_host": "paloaltonetworks.wd5.myworkdayjobs.com",
       "wd_tenant": "paloaltonetworks",
       "wd_site": "panwexternalcareers",
+      "wd_mirror": {
+        "kind": "talentbrew",
+        "url": "https://jobs.paloaltonetworks.com/en/search-jobs",
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72); this site lists the same requisitions"
+      },
       "score_bonus": 20,
       "bonus_reason": "Developer/infra tooling (+20) (classified 2026-09-21). Enterprise security platform (network security, cloud security, SecOps). Security tooling is explicitly in the tooling bucket per the CLAUDE.md Scoring Guardrails, alongside 1Password, Vanta, Expel and Chainguard. Not scored as AI-native: AI is a feature of the platform, not the product."
     },

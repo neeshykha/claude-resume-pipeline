@@ -229,6 +229,13 @@ def validate_watchlist(data) -> tuple[list, list]:
             for key in ("wd_host", "wd_tenant", "wd_site"):
                 if not c.get(key):
                     errors.append(f"watchlist: {label}: workday entry missing '{key}'")
+            mirror = c.get("wd_mirror")
+            if mirror is not None:
+                # Read from the employer's own careers site instead of Workday (D72).
+                if not isinstance(mirror, dict) or mirror.get("kind") not in ("paradox", "talentbrew", "phenom"):
+                    errors.append(f"watchlist: {label}: wd_mirror needs a kind of paradox, talentbrew, or phenom")
+                elif not str(mirror.get("url") or "").startswith("https://"):
+                    errors.append(f"watchlist: {label}: wd_mirror needs an https url")
         if ats == "comeet":
             for key in ("comeet_uid", "comeet_token"):
                 if not c.get(key):

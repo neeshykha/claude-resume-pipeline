@@ -1995,3 +1995,69 @@ How to know it worked: the `Workday walk` line in the next runs' `ats_hits` stat
 row" with few reads, pacing isn't the answer and the challenge is about the client or the
 address; the next step is another source for those roles, not more waiting. Cases live in
 `test_workday_pagination.py`.
+
+## D72. Four Workday boards read from the employer's own site
+
+D71's walk read 3 boards on 12-03, 5 on 12-04, and 1 on 12-07 before four 429s ended it,
+with 57 not reached. D71 said the next step after that was another source, not more
+waiting. A side session tested other ways to read the same roles on 12-07, read-only, and
+nothing it tried disguised the client or got past a challenge.
+
+What the tests showed:
+
+- Workday's host is closed to the script. At 11:14 AM on 12-07, even a board's robots.txt
+  drew the challenge, so a sitemap, keyword search instead of paging, or another hour can't
+  help. The same board opened in Aneesh's Chrome with no challenge, so the check is about
+  the client, not the address.
+- A scripted read of a board from inside his Chrome was refused by the session's safety
+  check. That stays refused: the weekly look in Chrome is page loads and clicks only.
+- Of 27 employers checked for a careers site of their own, four list the same requisitions
+  on a site that answers a plain request: Trimble (Paradox), Palo Alto Networks (TalentBrew),
+  US Bank with Elavon, and Philips (both Phenom). Trimble's site carried every role last seen
+  on its Workday board 11-23; Palo Alto's carried 9 of the 11 matched since October. Humana's
+  Phenom site works but needs about 221 requests a day. GM and Equifax put the same challenge
+  in front of their own sites; NVIDIA, PayPal, Autodesk, Finastra, CoStar, and CDW return 403.
+  Nine send applicants straight to Workday with no list of their own, and 32 smaller boards
+  weren't checked.
+- Job-data aggregators need a paid key or an account and weren't tried. LinkedIn brought 3 of
+  the 49 outcomes rows from Workday companies, so it isn't a substitute.
+
+What's at stake: Workday boards gave 542 matched rows from 10-01 to 12-07 and 49 outcomes rows.
+The four readable sites account for 104 of those matches and 5 of the 49 rows.
+
+Aneesh's pick, on a card: "That, plus a weekly Chrome look." What changed:
+
+- `ats_wd_mirror.py` reads a Workday watchlist entry that has a `wd_mirror` object
+  (`kind`, `url`, `since`, `why`) from that site: Paradox pages, TalentBrew's results JSON, or
+  Phenom's search pages, 1.5 s apart, with the same honest User-Agent as the Workday reader.
+  Every posting keeps `ats: "workday"` and the watchlist slug, so dedup keys, scoring, the
+  D52 rule, and tailoring don't change. Location and date come from the site, so no Workday
+  detail read is made. The link is the role's page on the employer's site; `fetch_jd.py`
+  reads its JSON-LD JobPosting for the full description. Phenom also gives the Workday URL,
+  which dedup counts as the same posting.
+- `poll_ats.py` reads mirrored boards in the main pass and keeps them out of the walk, which
+  now holds 55 boards. The summary gains `Workday mirrors: read N of 4 boards from the
+  employer's own site`. A refused or unparsed read is that board's error for the day, with
+  no retry.
+- `validate_config.py` checks the `wd_mirror` shape. The seven Workday-only boards named on
+  the card (Salesforce, Zendesk, Genesys, Red Hat, CrowdStrike, Motorola Solutions, Devoted
+  Health) carry a `manual_check` object and join the weekly attended Chrome read in the
+  manual-checks skill, by page loads and clicks in the board's search. The walk still polls
+  them.
+
+Measured on 12-07 with the new reader, no refusals: Trimble 146 roles in 16 requests, Palo
+Alto 1,200 in 13, US Bank 1,058 of 1,188 listed in 43 seconds, Philips 561 of 749 in 75
+requests. Phenom's order shifts between requests, so a day's read repeats some postings and
+misses others (US Bank 11%, Philips 25%); the missed set changes daily, so a role missed one
+day is likely read on a later one. TalentBrew's date is the last refresh, which under-ages
+old roles; `seen_jobs.json` still keeps a seen title from coming back.
+
+How to know it worked: the next runs' `Workday mirrors` line reads 4 of 4, and the four
+boards keep producing matches near their October-November rate (104 matches over 46 runs,
+about 2 a run). The first weekly Chrome look should read all seven boards without a
+challenge. If a mirror fails three runs in a row, the site moved or began refusing; flag it
+rather than changing the request. Cases live in `test_wd_mirror.py`.
+
+Still open: Humana could join if its site can be read newest-first in a few pages; 32 smaller
+Workday boards weren't checked for a site of their own; `jd_prefetch.py` and `fetch_jd.py`
+on a Workday URL still meet the challenge.
