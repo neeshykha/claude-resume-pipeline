@@ -2061,3 +2061,79 @@ rather than changing the request. Cases live in `test_wd_mirror.py`.
 Still open: Humana could join if its site can be read newest-first in a few pages; 32 smaller
 Workday boards weren't checked for a site of their own; `jd_prefetch.py` and `fetch_jd.py`
 on a Workday URL still meet the challenge.
+
+## D73. The mirror sweep of the other Workday boards
+
+D72 left 32 smaller Workday boards unchecked and Humana parked. Later on 12-07, after Aneesh
+said the walk was "not working" and picked a new source session on a card, a side session
+checked the careers site of every Workday entry with neither a `wd_mirror` nor a
+`manual_check`: 50 employers, read-only, with the reader's own User-Agent, and never a request
+to a Workday host.
+
+What it found:
+
+- Four more can be read today. Children's Healthcare of Atlanta (Phenom, 408 of 520 roles in
+  52 requests) and EverCommerce (Phenom, 66 of 70 in 7) worked as they stood. Sunrun (240 in 4)
+  and Carrier (852 in 10) are TalentBrew on templates the parser didn't expect: Sunrun's role
+  links have nothing before `/job/`, and Carrier's location sits in a `<p>` with extra classes.
+  Neither template shows a posting date, so those roles arrive undated. Each of the four role
+  pages carries a JSON-LD JobPosting and links the same Workday board the watchlist names.
+- Six more are readable but need a reader the script doesn't have. Cox, GM, and Equifax share a
+  careers platform that publishes an Indeed-format XML feed at `/en/jobs/xml/?rss=true`: every
+  role with its date, city, state, country, and a requisition ID in Workday's format, in one
+  request (Cox 6.3 MB, GM 3.8 MB, Equifax 0.9 MB). GM and Equifax answered this sweep with no
+  challenge, though D72's morning check met one. Stord (at least 100), Jackson Healthcare (41),
+  and RaceTrac (52, inside a 12.5 MB page) list their roles on their own pages as direct links
+  to the Workday postings: title, place, and requisition ID, no date.
+- Humana stays out. Its page URL ignores a sort parameter, so newest-first would need Phenom's
+  widget API, and a full read is about 220 requests.
+- The rest can't be read this way. Twenty send applicants straight to Workday with no list of
+  their own. Workiva, Clio, Bluehost, Global Payments, CDW, CoStar, Autodesk, Ascensus, and
+  Hayward refuse the script (403, or 406 for Hayward). NVIDIA and PayPal are on Eightfold, whose
+  API refused in D72. Johnson Controls, Home Depot, Zoom, Yahoo, Postman, and Automation
+  Anywhere load their search in the browser; a look at how Johnson Controls' search loads was
+  refused by the session's safety check and wasn't pursued. NextGen's careers link lands on an
+  ADP error page, and Brown & Brown's US careers page redirects to its UK site.
+
+What changed: `wd_mirror` on Children's Healthcare of Atlanta, EverCommerce, Sunrun, and
+Carrier, and two widened TalentBrew patterns in `ats_wd_mirror.py` (the link and the location),
+with three new cases in `test_wd_mirror.py`. Palo Alto's page parses the same as before. The
+walk now holds 52 boards. Carrier is a lane board, so `poll_lane.py` reads its mirror through
+`poll_all()`, and the main summary's count leaves it out.
+
+How to know it worked: the next runs' `Workday mirrors` line reads 7 of 7 (13 of 13 once the
+six below landed), and the lane hits file shows Carrier read with no error. The three-failures
+rule from D72 applies to every mirror.
+
+Built the same day on Aneesh's yes ("Build both"): two more kinds in `ats_wd_mirror.py`, each
+one plain request a board a day. `xmlfeed` reads the whole feed and takes the requisition ID as
+the posting's ID. `wd_links` reads the employer's page, keeps only links to the watchlist's own
+Workday host and site, and records each link as the apply URL without ever requesting it. Cox
+role pages carry no JSON-LD, so `fetch_jd` also reads their description block; GM's and
+Equifax's carry it. New cases in `test_wd_mirror.py` cover both kinds, all with invented hosts. The live
+reads, one request each, none refused, none sent to a Workday host: Cox 757, GM 573, Equifax
+166, Stord 100, Jackson Healthcare 41, RaceTrac 49. The main pass now reads thirteen mirrors
+plus the lane's Carrier, and the walk holds 46 boards.
+
+What the six can't do:
+
+- Equifax's feed leaves its remote field empty on every role, and no title says remote, so a
+  remote role read as its office city. Fixed the same day on Aneesh's pick: when the field is
+  empty, the recruiters' LinkedIn tag `#LI-remote` in the description marks the role remote.
+  It marked 7 of the 55 US roles; "managing remote teams" in prose and a filled field don't
+  count. A role that's remote only in its prose (one Boise role is "hybrid or remote") still
+  reads as its city, and the poller keeps it anyway, since every location ends in "United
+  States of America".
+- Jackson Healthcare's HQ roles read "Alpharetta, GA", which `location_relevant()` dropped.
+  Fixed the same day on Aneesh's pick: "alpharetta" is now a poller location term and takes
+  the Atlanta pre-score edge. Only that one city; state codes and the other suburbs in
+  `harvest_linkedin.METRO_ATLANTA` stay out until he asks (the 2026-09-11 scoping).
+- The three link pages give no dates, so those roles arrive undated, like Sunrun's and Carrier's.
+- A `wd_links` role's apply URL is its Workday posting, so the JD screen reads it through
+  `fetch_workday`, which calls Workday and will likely meet the challenge. That's D72's open JD
+  question, not a new one.
+- RaceTrac's titles come from the link's path, so punctuation is approximate, and Jackson's come
+  from the page's own label, which can differ from the Workday title. A role seen under its
+  Workday title can come back once under the new one, because dedup matches on title first.
+- Stord's `/careers` and `/fulfillment-careers` list the same 100 roles; whether Workday holds
+  more can't be checked from here.

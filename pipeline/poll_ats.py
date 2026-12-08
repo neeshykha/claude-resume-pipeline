@@ -553,6 +553,11 @@ LOCATION_INCLUDE = [
     "austin", "denver", "seattle", "portland", "dallas",
     "miami", "charlotte", "raleigh", "nashville",
     "north america", "americas", "anywhere",
+    # 2026-12-07 (D73, Aneesh's pick): a metro-Atlanta HQ city that boards print as
+    # "Alpharetta, GA", which names neither Atlanta nor Georgia. Only this one city:
+    # state names and USPS codes stay out (the 2026-09-11 scoping), and so do the other
+    # suburbs in harvest_linkedin.METRO_ATLANTA until he asks for them.
+    "alpharetta",
 ]
 LOCATION_EXCLUDE = [
     "emea", "apac", "latam", "anz", "india", "bangalore", "japan",
@@ -606,6 +611,7 @@ US_SPECIFIC_INCLUDE = [
     "boston", "chicago", "san francisco", "los angeles",
     "austin", "denver", "seattle", "portland", "dallas",
     "miami", "charlotte", "raleigh", "nashville",
+    "alpharetta",
 ]
 
 
@@ -3157,7 +3163,9 @@ def poll_all(run_date: date, fail_memory: bool = True) -> dict:
         # NYC/NJ, and the finer remote/other ordering, is actually weighed).
         # The shortlist stage should be inclusive; the fine location ranking
         # belongs to Step 2c, not here.
-        if "atlanta" in loc or "georgia" in loc:
+        # Alpharetta (2026-12-07, D73) is in metro Atlanta, so it takes the same edge;
+        # without it an "Alpharetta, GA" role cleared the gate and then sank to +3.
+        if "atlanta" in loc or "georgia" in loc or "alpharetta" in loc:
             score += 24
         elif "remote" in loc or us_named:
             score += 20

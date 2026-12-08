@@ -128,6 +128,8 @@ POLL_CASES = [
     ("EMEA / US Remote", True, "dual-region rescue on a bare US token"),
     ("LATAM & USA", True, "dual-region rescue on USA"),
     ("Remote - EMEA", False, "single excluded region, no US option"),
+    # 2026-12-07 (D73): a metro-Atlanta HQ city printed with only a state code.
+    ("Alpharetta, GA", True, "metro-Atlanta city that names neither Atlanta nor Georgia"),
     # 2026-09-11: the country stamp, checked before the exclude/include scans.
     ("Montreal, Remote (non-US: Canada)", False, "Dot Compliance"),
     ("Nordics (Remote) (non-US: Sweden)", False, "Upwind: 'remote' is an include term"),

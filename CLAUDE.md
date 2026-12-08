@@ -897,7 +897,8 @@ the incident that set it.
 - **The unlisted-US-city gap is scoped out (Aneesh, 2026-09-11).** `LOCATION_INCLUDE` is a
   curated city list with a default-exclude behind it, so an on-site role in an unlisted US city
   drops. Adding state names and USPS codes is the fix whenever it becomes worth the wider
-  intake; don't do it unasked.
+  intake; don't do it unasked. One city was added on his pick: "alpharetta" (2026-12-07), which
+  also takes the Atlanta pre-score edge. [D73](DECISIONS.md#d73-the-mirror-sweep-of-the-other-workday-boards)
 - **Per-posting country stamps** (`pipeline/countries.py`): when an ATS returns a structured
   country and it resolves to a non-US one, `parse_location` and the harvest probes append
   `(non-US: <Country>)`, and `us_reachable`, `tier3_location_ok`, and `location_relevant` check
@@ -932,15 +933,18 @@ the incident that set it.
   [D68](DECISIONS.md#d68-linkedin-and-workday-throttling-ate-two-sources),
   [D70](DECISIONS.md#d70-the-linkedin-walk-slowed-again),
   [D71](DECISIONS.md#d71-workday-reads-got-their-own-walk)
-- **Four Workday boards are read from the employer's own site (2026-12-07).** By 12-07 the
+- **Fourteen Workday boards are read from the employer's own site (2026-12-07).** By 12-07 the
   challenge met the script on every Workday page, robots.txt included. A Workday entry with a
-  `wd_mirror` object (Trimble, Palo Alto Networks, US Bank, Philips) is read by
-  `ats_wd_mirror.py` from that employer's Paradox, TalentBrew, or Phenom site in the main pass
-  and skips the walk; postings keep `ats: "workday"` and the slug, so dedup and scoring don't
-  change. Seven Workday-only boards carry a `manual_check` object and get the weekly Chrome
-  read in the manual-checks skill. A mirror that refuses is that day's error; nothing changes
-  how the request looks. `pipeline/test_wd_mirror.py` covers it.
-  [D72](DECISIONS.md#d72-four-workday-boards-read-from-the-employers-own-site)
+  `wd_mirror` object (the watchlist is the list; fourteen after D73) is read by
+  `ats_wd_mirror.py` from that employer's Paradox, TalentBrew, or Phenom site, its XML job
+  feed, or a page of links to its Workday postings, in the main pass (or the lane poll), and
+  skips the walk. A Workday link on such a page is recorded as the apply URL and never
+  requested. Postings keep `ats: "workday"` and the slug, so dedup and scoring don't change.
+  Seven Workday-only boards carry a `manual_check` object and get the weekly Chrome read in the
+  manual-checks skill. A mirror that refuses is that day's error; nothing changes how the
+  request looks. `pipeline/test_wd_mirror.py` covers it.
+  [D72](DECISIONS.md#d72-four-workday-boards-read-from-the-employers-own-site),
+  [D73](DECISIONS.md#d73-the-mirror-sweep-of-the-other-workday-boards)
 
 ## Job Search Dashboard (built 2026-09-19)
 

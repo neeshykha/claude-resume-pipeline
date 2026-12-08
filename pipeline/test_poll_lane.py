@@ -47,7 +47,8 @@ BOARDS = {
         posting(7, "Plant Electrician", "Atlanta, GA"),        # no title match
     ],
     "harbor": [posting(8, "Quokka Vault Lead", "Atlanta, GA")],
-    "unrelated": [posting(9, "Quokka Desk Lead", "Atlanta, GA")],
+    "unrelated": [posting(9, "Quokka Desk Lead", "Atlanta, GA"),
+                  posting(10, "Quokka Bench Lead", "Alpharetta, GA")],   # D73: metro Atlanta
 }
 COMPANIES = [
     {"name": "Northgate Controls", "ats": "greenhouse", "slug": "northgate",
@@ -186,6 +187,11 @@ check(fetched_main == ["unrelated"] and main_res["stats"]["lane_skipped"] == 3
       and {j["company"] for j in main_rows} == {"Unrelated Software"},
       f"the main poll skips the lane-marked entries: read {fetched_main}, "
       f"lane_skipped={main_res['stats']['lane_skipped']}")
+main_by_title = {j["title"]: j for j in main_res["matched"]}
+atl, alp = main_by_title.get("Quokka Desk Lead", {}), main_by_title.get("Quokka Bench Lead", {})
+check(alp.get("pre_score") is not None and alp.get("pre_score") == atl.get("pre_score"),
+      "main poll: an 'Alpharetta, GA' role clears the location gate and takes the Atlanta "
+      f"edge ({alp.get('pre_score')} vs Atlanta {atl.get('pre_score')})")
 
 print(f"\n{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

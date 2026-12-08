@@ -2619,6 +2619,12 @@
       "wd_host": "cox.wd1.myworkdayjobs.com",
       "wd_tenant": "cox",
       "wd_site": "Cox_External_Career_Site_1",
+      "wd_mirror": {
+        "kind": "xmlfeed",
+        "url": "https://jobs.coxenterprises.com/en/jobs/xml/?rss=true",
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72); the employer's careers site publishes an XML job feed with each requisition's id and posting date (12-07: 757 in 1 request)"
+      },
       "priority": "low",
       "reason": "Atlanta HQ (Cox Enterprises: Cox Automotive, Manheim, Autotrader, VinSolutions, vAuto, RapidScale). Promoted out of _blind_spot_companies 2026-09-18: the blind-spot dork finally returned the real tenant/site (cox.wd1 / Cox_External_Career_Site_1), and a direct CXS call returned 766 live jobs. The board is dominated by field and auction roles, so expect a low hit rate; fit-space seen in the dork was a RapidScale Customer Success Manager (West). Enrolled at low priority for that reason.",
       "headcount_band": "2000+",
@@ -3782,6 +3788,12 @@
       "wd_host": "generalmotors.wd5.myworkdayjobs.com",
       "wd_tenant": "generalmotors",
       "wd_site": "Careers_GM",
+      "wd_mirror": {
+        "kind": "xmlfeed",
+        "url": "https://search-careers.gm.com/en/jobs/xml/?rss=true",
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72); the employer's careers site publishes an XML job feed with each requisition's id and posting date (12-07: 573 in 1 request)"
+      },
       "priority": "medium",
       "headcount_band": "2000+",
       "score_bonus": 0,
@@ -5138,6 +5150,12 @@
       "wd_host": "jacksonhealthcare.wd1.myworkdayjobs.com",
       "wd_tenant": "jacksonhealthcare",
       "wd_site": "careers-jacksonhealthcare",
+      "wd_mirror": {
+        "kind": "wd_links",
+        "url": "https://jacksonhealthcare.com/careers/search-apply/?view-all=1",
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72); the careers page links every Workday posting, which the reader records and never fetches (12-07: 41 in 1 request, no dates; titles from the page's own label)"
+      },
       "headcount_band": "2000+",
       "score_bonus": 0,
       "bonus_reason": "Neither AI-native nor a tooling company: healthcare staffing and workforce services, not a software product. Recorded as 0 rather than left blank so Step 1e-2 does not re-examine it. The Atlanta-enterprise bonus is what should carry this company's roles.",
@@ -5358,6 +5376,12 @@
       "wd_host": "equifax.wd5.myworkdayjobs.com",
       "wd_tenant": "equifax",
       "wd_site": "External",
+      "wd_mirror": {
+        "kind": "xmlfeed",
+        "url": "https://careers.equifax.com/en/jobs/xml/?rss=true",
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72); the employer's careers site publishes an XML job feed with each requisition's id and posting date (12-07: 166 in 1 request). The feed never marks a role remote: a US role reads as its office city"
+      },
       "priority": "high",
       "headcount_band": "2000+",
       "score_bonus": 0,
@@ -5421,6 +5445,12 @@
       "wd_host": "choa.wd12.myworkdayjobs.com",
       "wd_tenant": "choa",
       "wd_site": "externalcareers",
+      "wd_mirror": {
+        "kind": "phenom",
+        "url": "https://careers.choa.org/us/en",
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72); this site lists the same requisitions with their Workday apply links (12-07: 408 of 520 in 52 requests)"
+      },
       "priority": "medium",
       "headcount_band": "2000+",
       "enrolled_date": "2026-09-01",
@@ -6221,6 +6251,12 @@
       "wd_host": "evercommerce.wd1.myworkdayjobs.com",
       "wd_tenant": "evercommerce",
       "wd_site": "evercommerce_careers",
+      "wd_mirror": {
+        "kind": "phenom",
+        "url": "https://careers.evercommerce.com/us/en",
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72); this site lists the same requisitions with their Workday apply links (12-07: 66 of 70 in 7 requests)"
+      },
       "score_bonus": 0,
       "bonus_reason": "No vertical bonus (+0): vertical SaaS for small service businesses (booking, billing, marketing); not AI-native, not developer/infra tooling. Classified 2026-09-15.",
       "headcount_band": "501-2000"
@@ -6340,6 +6376,12 @@
       "wd_host": "racetrac.wd5.myworkdayjobs.com",
       "wd_tenant": "racetrac",
       "wd_site": "SSC",
+      "wd_mirror": {
+        "kind": "wd_links",
+        "url": "https://careers.racetrac.com/",
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72); the careers page links every Workday posting, which the reader records and never fetches (12-07: 49 in 1 request, no dates; titles read from the link, so punctuation is approximate)"
+      },
       "score_bonus": 0,
       "bonus_reason": "Neither (+0): convenience-store and fuel retail chain; the hiring is corporate IT/ops, not an AI or tooling product.",
       "headcount_band": "2000+"
@@ -6370,6 +6412,12 @@
       "wd_host": "stord.wd503.myworkdayjobs.com",
       "wd_tenant": "stord",
       "wd_site": "Stord_External_Career",
+      "wd_mirror": {
+        "kind": "wd_links",
+        "url": "https://www.stord.com/careers",
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72); the careers page links every Workday posting, which the reader records and never fetches (12-07: 100 in 1 request, no dates; /fulfillment-careers lists the same 100)"
+      },
       "score_bonus": 0,
       "bonus_reason": "Neither (+0): e-commerce fulfillment and logistics platform (warehousing plus software); not AI-native and not developer/infra tooling."
     },
@@ -6461,6 +6509,12 @@
       "wd_host": "sunrun.wd5.myworkdayjobs.com",
       "wd_tenant": "sunrun",
       "wd_site": "Sunrun_Careers",
+      "wd_mirror": {
+        "kind": "talentbrew",
+        "url": "https://careers.sunrun.com/search-jobs",
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72); this site lists the same requisitions, each role page linking its Workday posting (12-07: 240 in 4 requests, no list dates)"
+      },
       "priority": "low",
       "headcount_band": "2000+",
       "enrolled_date": "2026-09-14",
@@ -8690,6 +8744,12 @@
       "wd_host": "carrier.wd5.myworkdayjobs.com",
       "wd_tenant": "carrier",
       "wd_site": "jobs",
+      "wd_mirror": {
+        "kind": "talentbrew",
+        "url": "https://jobs.carrier.com/en/search-jobs",
+        "since": "2026-12-07",
+        "why": "Workday challenges the poller (D72); this site lists the same requisitions, each role page linking its Workday posting (12-07: 852 in 10 requests, no list dates)"
+      },
       "priority": "low",
       "headcount_band": "2000+",
       "enrolled_date": "2026-10-10",

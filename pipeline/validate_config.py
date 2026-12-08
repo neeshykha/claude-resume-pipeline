@@ -232,8 +232,9 @@ def validate_watchlist(data) -> tuple[list, list]:
             mirror = c.get("wd_mirror")
             if mirror is not None:
                 # Read from the employer's own careers site instead of Workday (D72).
-                if not isinstance(mirror, dict) or mirror.get("kind") not in ("paradox", "talentbrew", "phenom"):
-                    errors.append(f"watchlist: {label}: wd_mirror needs a kind of paradox, talentbrew, or phenom")
+                kinds = ("paradox", "talentbrew", "phenom", "xmlfeed", "wd_links")  # ats_wd_mirror.KINDS
+                if not isinstance(mirror, dict) or mirror.get("kind") not in kinds:
+                    errors.append(f"watchlist: {label}: wd_mirror needs a kind of {', '.join(kinds)}")
                 elif not str(mirror.get("url") or "").startswith("https://"):
                     errors.append(f"watchlist: {label}: wd_mirror needs an https url")
         if ats == "comeet":
