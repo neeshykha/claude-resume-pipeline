@@ -46,6 +46,15 @@ def field(section, label):
     return v
 
 
+RATIO = re.compile(r"(\d+)\s*/\s*(\d+)")
+
+
+def ratio(value):
+    """'3/7' (or '3 / 7 ...') as (3, 7); None when blank or unreadable."""
+    m = RATIO.search(value or "")
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
 def outcome_date(notes):
     """outcomes.csv has no date column for the outcome; mark_outcome.py appends 'outcome YYYY-MM[-DD]' to notes."""
     m = re.search(r"outcome (20\d\d-\d\d(?:-\d\d)?)", notes or "")
@@ -166,6 +175,8 @@ def main(argv=None):
             "actual": actual,
             "date_learned": field(s8, "Date outcome learned"),
             "delta": delta,
+            "sim_coverage": ratio(field(s8, "Sim coverage")),
+            "prep_coverage": ratio(field(s8, "Prep coverage")),
             "suggested": "" if actual else suggest(company, round_date, rn, ledger, rounds, state, today),
         })
 
@@ -187,8 +198,18 @@ def main(argv=None):
     unscored = [e for e in entries if not e["predicted"]]
     open_ = [e for e in entries if not e["actual"]]
 
+    # Question prediction: only rounds that scored both lists, so the two rates share a denominator.
+    q_rounds = [e for e in entries if e["sim_coverage"] and e["prep_coverage"]]
+    question_prediction = {
+        "rounds": len(q_rounds),
+        "asked": sum(e["sim_coverage"][1] for e in q_rounds),
+        "sim_matched": sum(e["sim_coverage"][0] for e in q_rounds),
+        "prep_matched": sum(e["prep_coverage"][0] for e in q_rounds),
+    }
+
     tally = {
         "post_mortems": len(entries),
+        "question_prediction": question_prediction,
         "predictions_made": len(made),
         "actuals_recorded": len(resolved),
         "scored": len(scored),
@@ -223,6 +244,10 @@ def main(argv=None):
         print("Open (actual blank): " + ", ".join(f"{e['company']} R{e['round']}" for e in open_))
     if undebriefed:
         print("Rounds in interviews.json with no post-mortem: " + "; ".join(undebriefed))
+    qp = question_prediction
+    if qp["rounds"]:
+        print(f"Question prediction, {qp['rounds']} round(s), {qp['asked']} questions asked: "
+              f"mock panel matched {qp['sim_matched']}, prep matched {qp['prep_matched']}.")
     return 0
 
 
