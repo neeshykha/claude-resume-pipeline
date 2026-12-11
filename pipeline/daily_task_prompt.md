@@ -417,9 +417,9 @@ Workday URL): they share one limit. Steps that don't touch Workday (`read_feeds.
 LinkedIn steps, `poll_builtin.py`) can run alongside it.
 
 **Workday mirrors (2026-12-07, D72).** By 12-07 the challenge met the poller on every Workday
-page and the walk read 1 board. Workday boards whose watchlist entry has a `wd_mirror` (thirteen
-in the main pass since D73, plus the lane's Carrier) are read from the employer's own careers
-site and never enter the walk, which keeps the other 46. The three of the Workday-links
+page and the walk read 1 board. Workday boards whose watchlist entry has a `wd_mirror` (fourteen
+in the main pass since D74, plus the lane's Carrier) are read from the employer's own careers
+site and never enter the walk, which keeps the other 45. The three of the Workday-links
 kind (Stord, Jackson Healthcare, RaceTrac) link each role to its Workday posting, so their JDs
 still go through `fetch_jd.py`'s Workday path. Their postings carry
 `ats: "workday"` and score and tailor as before; their links go to the employer's site, and

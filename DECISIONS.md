@@ -2137,3 +2137,66 @@ What the six can't do:
   Workday title can come back once under the new one, because dedup matches on title first.
 - Stord's `/careers` and `/fulfillment-careers` list the same 100 roles; whether Workday holds
   more can't be checked from here.
+
+## D74. Humana read through three category pages
+
+D71's walk read 0 of 46 boards on 12-09, 12-10, and 12-11; each run drew four 429 challenges in
+its first few requests and stopped. The 13 mirrors read 13 of 13 all three days. On 12-11
+Aneesh answered the run's ask on a card: move more boards to mirrors now rather than wait for
+Monday's session (follow-ups `1214-gaz`). D73 had checked the 50 boards with no
+`manual_check`; the seven that carry one were last looked at in D72, before the `wd_links`
+kind existed, so this pass covered them too. Same rules as D72: the reader's own User-Agent,
+redirects followed by hand and stopped before any Workday host, and a refusal noted, never
+retried another way.
+
+What's at stake, ranked by distinct postings each walk board put in a hits file from 10-01 to
+12-11: NVIDIA 39, Salesforce 34, Motorola Solutions 12, Humana 10, Coca-Cola 9, Genesys 9,
+Workday 8, Zendesk 6, CrowdStrike 6. Twenty-seven of the other boards put up 2 or fewer, and
+14 of them none.
+
+What the checks found:
+
+- Humana reads. Its Phenom site serves category pages (`/us/en/c/<name>-jobs`) that the server
+  filters and pages the same way as its search. Corporate (73 roles), Technology and Digital
+  Analytics (88), and Administrative and Support Services (97) hold its fit-space roles, out
+  of 2,238. The site's sitemap, which its robots.txt names, lists every open role: of the 10
+  Humana roles the pipeline surfaced since October, 9 have closed, and the tenth (R-435317,
+  Data & AI Enablement Lead) is among the three categories. Its role page carries a JSON-LD
+  JobPosting, so the JD screen reads it.
+- Humana sends Phenom's `isRemote` as "Yes" or "No", and the reader took "No" as remote: the
+  first read marked all 257 roles remote, receptionists included. US Bank and Philips send a
+  true/false, and CHOA and EverCommerce leave the field off, so the mirrors already running
+  weren't affected.
+- NVIDIA's careers page links its own Eightfold site, jobs.nvidia.com, which sorts newest first
+  but renders one role a page. The list comes from `/api/apply`, which its robots.txt allows
+  and which answered this script with a 403. Refused, so noted and left.
+- Salesforce's careers host now redirects to salesforce.com/company/careers/jobs/, which loads
+  its list in the browser; the page holds no roles and the site's sitemap no job pages.
+  Genesys, Zendesk, Motorola Solutions, Red Hat, CrowdStrike, and Devoted Health link only to
+  their Workday board's front page. All seven stay on the weekly Chrome read.
+- Nothing new further down. Sharecare's careers URL still redirects to Workday, and the rest
+  D73 found sending applicants straight there still do. Home Depot (a job sitemap), Zoom, and
+  Yahoo publish sitemaps, but they hold 1, 0, and 2 postings of stake, a sitemap gives no place
+  or date, and Home Depot's is mostly store roles, so they don't earn a new reader.
+
+What changed:
+
+- `wd_mirror` on Humana, kind `phenom`, with `paths` naming the three category pages. Any
+  Phenom mirror can now name `paths`; each pages like the search, a role filed under two is
+  read once, and a path whose first page comes back empty is the day's error, since it means
+  the category moved.
+- `parse_phenom` reads `isRemote` as a string or a boolean.
+- `validate_config.py` checks that `paths` is a non-empty list on a Phenom mirror. Five new
+  checks in `test_wd_mirror.py`, 47 in all.
+- The main pass reads 14 mirrors plus the lane's Carrier, and the walk holds 45 boards.
+
+Measured live on 12-11, nothing refused: 260 roles in 28 requests and 54 seconds, every one
+dated, 167 past the poller's location gate, 27 in Atlanta, and R-435317 among them.
+
+How to know it worked: the next runs' `Workday mirrors` line reads 14 of 14 with Humana in it,
+and the D72 three-failures rule applies. If Humana posts a fit role outside the three
+categories (a sales or clinical title the tiers match), the sitemap is where to see it.
+
+Still open: NVIDIA, the largest stake left, has no source a plain request can read. The walk's
+45 boards still read nothing on a challenge day, and 27 of them have put up 2 postings or
+fewer since October.

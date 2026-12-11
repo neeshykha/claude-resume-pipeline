@@ -3902,6 +3902,17 @@
       "wd_host": "humana.wd5.myworkdayjobs.com",
       "wd_tenant": "humana",
       "wd_site": "Humana_External_Career_Site",
+      "wd_mirror": {
+        "kind": "phenom",
+        "url": "https://careers.humana.com/us/en",
+        "paths": [
+          "c/corporate-jobs",
+          "c/technology-and-digital-analytics-jobs",
+          "c/administrative-and-support-services-jobs"
+        ],
+        "since": "2026-12-11",
+        "why": "Workday challenges the poller (D72); the employer's Phenom site lists the same requisitions, read through three category pages rather than all ~2,240 roles (12-11: 257 in 28 requests; the one fit role still open from those surfaced since October was among them)"
+      },
       "priority": "medium",
       "headcount_band": "2000+",
       "enrolled_date": "2026-07-30",

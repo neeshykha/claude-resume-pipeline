@@ -237,6 +237,12 @@ def validate_watchlist(data) -> tuple[list, list]:
                     errors.append(f"watchlist: {label}: wd_mirror needs a kind of {', '.join(kinds)}")
                 elif not str(mirror.get("url") or "").startswith("https://"):
                     errors.append(f"watchlist: {label}: wd_mirror needs an https url")
+                elif "paths" in mirror and (
+                        mirror.get("kind") != "phenom" or not isinstance(mirror["paths"], list)
+                        or not mirror["paths"]
+                        or not all(isinstance(p, str) and p.strip("/") for p in mirror["paths"])):
+                    # Category pages to read instead of the whole search (D74).
+                    errors.append(f"watchlist: {label}: wd_mirror paths is a phenom-only list of page paths")
         if ats == "comeet":
             for key in ("comeet_uid", "comeet_token"):
                 if not c.get(key):

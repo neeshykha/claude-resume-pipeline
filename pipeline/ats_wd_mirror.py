@@ -13,7 +13,8 @@ from Workday in the walk:
     talentbrew  Radancy TalentBrew    <url>/results?...&CurrentPage=N, JSON whose `results`
                                       field is HTML, 100 a page
     phenom      Phenom People         <url>/search-results?from=N&s=1, a `phApp.ddo` JSON with
-                                      the page's jobs (keywords are ignored server-side)
+                                      the page's jobs (keywords are ignored server-side); with
+                                      `paths`, each category page (<url>/c/<name>-jobs) instead
     xmlfeed     Indeed-format feed    <url> itself, one request: `<source><job>` with title, date,
                                       requisitionid, url, city, state, country (D73 build)
     wd_links    any page of links     <url> itself, one request: the board's roles listed as links
@@ -29,7 +30,8 @@ seen on its Workday board 11-23; Palo Alto's carried 9 of the 11 matched since O
 postings keep `ats: "workday"` and the watchlist slug, so dedup keys, scoring, and tailoring
 don't change. A sweep of the other Workday entries later on 12-07 (D73) added Children's
 Healthcare of Atlanta and EverCommerce (phenom) and Sunrun and Carrier (talentbrew, whose list
-pages give no date); the watchlist's `wd_mirror` objects are the current list.
+pages give no date); the watchlist's `wd_mirror` objects are the current list. On 12-11 (D74)
+Humana joined through three of its Phenom category pages rather than its whole search.
 
 What a mirror gives and doesn't:
   - Location comes from the site (all of a multi-location role's places, joined with "; "),
@@ -155,6 +157,13 @@ def _workday_url_from_apply(apply_url):
     return f"{m.group(1)}/en-US/{m.group(2)}{m.group(3)}" if m else ""
 
 
+def _yes(v):
+    """Phenom's isRemote is a boolean on some sites and "Yes"/"No" on others (Humana, 12-11)."""
+    if isinstance(v, str):
+        return v.strip().lower() in ("yes", "true", "y", "1", "remote")
+    return bool(v)
+
+
 def parse_phenom(page, base):
     """A Phenom search-results page -> (postings, total). `base` is e.g. .../global/en."""
     m = re.search(r"phApp\.ddo\s*=\s*(\{.*?\});\s*phApp", page, re.S)
@@ -167,7 +176,7 @@ def parse_phenom(page, base):
         if not isinstance(places, list) or not places:
             places = [j.get("cityStateCountry") or j.get("location") or ""]
         loc = "; ".join(p for p in places if isinstance(p, str) and p)
-        if j.get("isRemote") and "remote" not in loc.lower():
+        if _yes(j.get("isRemote")) and "remote" not in loc.lower():
             loc = f"Remote {loc}".strip()
         seq = j.get("jobSeqNo") or ""
         url = f"{base}/job/{seq}/{_phenom_slug(j.get('title'))}" if seq else ""
@@ -314,41 +323,53 @@ def fetch(company, get=None, sleep=None):
         if not out:
             return [{"_error": f"{kind} mirror {url}: no postings parsed"}]
         return out
-    out, seen, offset = [], set(), 0
+    # A phenom mirror may name `paths`, the site's category pages (`c/<name>-jobs`) to read in
+    # place of the whole search (D74: Humana lists about 2,240 roles, ~220 requests, and its fit
+    # roles sit in three categories that hold about 260). Each path pages the same way. A path
+    # whose first page is empty means the category moved or was renamed: the day's error.
+    paths = (mirror.get("paths") or ["search-results"]) if kind == "phenom" else [None]
+    out, seen, n = [], set(), 0
     try:
-        for n in range(MAX_PAGES):
-            if n:
-                sleep(PACE)
-            if kind == "paradox":
-                parts = urlsplit(url)
-                page, total = parse_paradox(_get(f"{url}/page/{n + 1}", get).text,
+        for path in paths:
+            offset = p_no = 0
+            while n < MAX_PAGES:
+                if n:
+                    sleep(PACE)
+                n += 1
+                p_no += 1
+                if kind == "paradox":
+                    parts = urlsplit(url)
+                    page, total = parse_paradox(_get(f"{url}/page/{p_no}", get).text,
+                                                f"{parts.scheme}://{parts.netloc}")
+                elif kind == "talentbrew":
+                    parts = urlsplit(url)
+                    q = (f"{url}/results?ActiveFacetID=0&CurrentPage={p_no}&RecordsPerPage=100"
+                         "&Distance=50&RadiusUnitType=0&Keywords=&Location=&ShowRadius=False"
+                         "&IsPagination=False&FacetType=0&SearchResultsModuleName=Search+Results"
+                         "&SearchFiltersModuleName=Search+Filters&SortCriteria=0&SortDirection=0"
+                         "&SearchType=5")
+                    page = parse_talentbrew(_get(q, get, "application/json").json(),
                                             f"{parts.scheme}://{parts.netloc}")
-            elif kind == "talentbrew":
-                parts = urlsplit(url)
-                q = (f"{url}/results?ActiveFacetID=0&CurrentPage={n + 1}&RecordsPerPage=100"
-                     "&Distance=50&RadiusUnitType=0&Keywords=&Location=&ShowRadius=False"
-                     "&IsPagination=False&FacetType=0&SearchResultsModuleName=Search+Results"
-                     "&SearchFiltersModuleName=Search+Filters&SortCriteria=0&SortDirection=0"
-                     "&SearchType=5")
-                page = parse_talentbrew(_get(q, get, "application/json").json(),
-                                        f"{parts.scheme}://{parts.netloc}")
-                total = 0
-            else:
-                page, total = parse_phenom(
-                    _get(f"{url}/search-results?from={offset}&s=1", get).text, url)
-            if not page:
-                break
-            offset += len(page)
-            new = [p for p in page if p["id"] not in seen]
-            # Phenom's order isn't stable between requests (on 12-07 about one posting in
-            # eight came back twice across Philips' pages), so a page of repeats isn't the end
-            # there; it is on the page-numbered sites, where it means the page number was ignored.
-            if not new and kind != "phenom":
-                break
-            seen.update(p["id"] for p in new)
-            out.extend(new)
-            if total and offset >= total:
-                break
+                    total = 0
+                else:
+                    page, total = parse_phenom(
+                        _get(f"{url}/{path.strip('/')}?from={offset}&s=1", get).text, url)
+                if not page:
+                    if p_no == 1 and len(paths) > 1:
+                        raise ValueError(f"path {path} gave no postings")
+                    break
+                offset += len(page)
+                new = [p for p in page if p["id"] not in seen]
+                # Phenom's order isn't stable between requests (on 12-07 about one posting in
+                # eight came back twice across Philips' pages), so a page of repeats isn't the
+                # end there; it is on the page-numbered sites, where it means the page number
+                # was ignored.
+                if not new and kind != "phenom":
+                    break
+                seen.update(p["id"] for p in new)
+                out.extend(new)
+                if total and offset >= total:
+                    break
     except Exception as e:      # noqa: BLE001  one board's failure never stops the poll
         return [{"_error": f"{kind} mirror {url}: {type(e).__name__}: {e}"}]
     if not out:

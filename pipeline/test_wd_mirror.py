@@ -114,6 +114,12 @@ report(p["_apply_url"] == "https://careers.example.com/global/en/job/EXGLOBAL202
        "phenom: role page URL from jobSeqNo and title")
 report(p["_workday_url"] == "https://ex.wd1.myworkdayjobs.com/en-US/Ex_Careers/job/Atlanta-GA/Customer-Success-Lead_2026-0001",
        "phenom: Workday URL in the form fetch_workday stored")
+# isRemote as a string (seen 12-11): "No" isn't remote, "Yes" is, a boolean works as before.
+flags = [dict(PH_JOB, reqId=r, isMultiLocation=False, cityStateCountry="Tampa, Florida", isRemote=v)
+         for r, v in (("s1", "No"), ("s2", "Yes"), ("s3", True), ("s4", False))]
+locs = [x["_workday_location"] for x in m.parse_phenom(phenom_page(flags, 4), "https://c.example.com/us/en")[0]]
+report(locs == ["Tampa, Florida", "Remote Tampa, Florida", "Remote Tampa, Florida", "Tampa, Florida"],
+       "phenom: isRemote read as a string or a boolean")
 
 # ── xmlfeed ───────────────────────────────────────────────────────────────────
 
@@ -261,6 +267,39 @@ report([o["id"] for o in out] == ["a", "b", "c"] and len(calls) == 3,
        "fetch phenom: a page of repeats isn't the end; reads on to the total")
 
 
+def ph_categories(url, n):
+    # Two category pages (D74): "c/ops-jobs" holds 3 roles, "c/tech-jobs" holds 2, one of which
+    # is also in ops (a role filed under both comes back once).
+    start = int(url.split("from=")[1].split("&")[0])
+    if "/c/ops-jobs?" in url:
+        ids = {0: ["o1", "o2"], 2: ["o3"]}.get(start, [])
+        return Resp(phenom_page([dict(PH_JOB, reqId=i) for i in ids], 3))
+    if "/c/tech-jobs?" in url:
+        ids = {0: ["t1", "o2"]}.get(start, [])
+        return Resp(phenom_page([dict(PH_JOB, reqId=i) for i in ids], 2))
+    return Resp(phenom_page([], 0))
+
+
+get, calls = fake_get(ph_categories)
+out = m.fetch({"wd_mirror": {"kind": "phenom", "url": "https://careers.example.com/us/en",
+                             "paths": ["c/ops-jobs", "/c/tech-jobs"]}},
+              get=get, sleep=lambda s: None)
+report([o["id"] for o in out] == ["o1", "o2", "o3", "t1"]
+       and calls == ["https://careers.example.com/us/en/c/ops-jobs?from=0&s=1",
+                     "https://careers.example.com/us/en/c/ops-jobs?from=2&s=1",
+                     "https://careers.example.com/us/en/c/tech-jobs?from=0&s=1"],
+       "fetch phenom paths: each category paged to its own total, a role in two read once")
+report(out[0]["_apply_url"].startswith("https://careers.example.com/us/en/job/"),
+       "fetch phenom paths: the role page URL is built from the site base, not the category")
+
+get, calls = fake_get(ph_categories)
+out = m.fetch({"wd_mirror": {"kind": "phenom", "url": "https://careers.example.com/us/en",
+                             "paths": ["c/ops-jobs", "c/renamed-jobs"]}},
+              get=get, sleep=lambda s: None)
+report("_error" in out[0] and "c/renamed-jobs" in out[0]["_error"],
+       "fetch phenom paths: a category whose first page is empty is the day's error")
+
+
 def tb_pages(url, n):
     return Resp(data=TB if n == 1 else {"results": ""})
 
@@ -301,6 +340,7 @@ report("_error" in out[0] and "no postings parsed" in out[0]["_error"],
 
 validator = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "validate_config.py")).read()
 report(all(f'"{k}"' in validator for k in m.KINDS), "validate_config accepts every kind the reader reads")
+report('"paths"' in validator, "validate_config checks a phenom mirror's paths")
 
 # ── the poller's side ─────────────────────────────────────────────────────────
 
