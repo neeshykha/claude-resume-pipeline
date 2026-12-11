@@ -1498,6 +1498,12 @@
       "wd_host": "nvidia.wd5.myworkdayjobs.com",
       "wd_tenant": "nvidia",
       "wd_site": "NVIDIAExternalCareerSite",
+      "manual_check": {
+        "since": "2026-12-11",
+        "why": "Workday challenges the poller (D72), and NVIDIA's own job search (jobs.nvidia.com, Eightfold) loads its list from an API that refuses the script (D74); read weekly in Chrome by the manual-checks skill. The walk still polls it. Most of the board is engineering: since October its fits were customer success operations, business systems, deployment, and program manager titles.",
+        "last_checked": null,
+        "last_hit": null
+      },
       "priority": "high",
       "headcount_band": "2000+",
       "score_bonus": 20,

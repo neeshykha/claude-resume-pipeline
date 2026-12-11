@@ -2200,3 +2200,10 @@ categories (a sales or clinical title the tiers match), the sitemap is where to 
 Still open: NVIDIA, the largest stake left, has no source a plain request can read. The walk's
 45 boards still read nothing on a challenge day, and 27 of them have put up 2 postings or
 fewer since October.
+
+Later on 12-11, Aneesh's call: NVIDIA joins the weekly Chrome read with a `manual_check`
+object, the eighth Workday board there, and stays in the walk like the other seven. Its 39
+postings since October overstate the stake: 12 of its 19 matches were Solutions Architect
+titles, and the fits were about four (customer success operations, business systems, AI
+factory deployment, and a cloud-partner program manager). The manual-checks skill searches
+those words on NVIDIA's board.

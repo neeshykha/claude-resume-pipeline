@@ -941,7 +941,7 @@ the incident that set it.
   skips the walk. A Phenom mirror can name `paths`, category pages read in place of the whole
   search (Humana, D74). A Workday link on such a page is recorded as the apply URL and never
   requested. Postings keep `ats: "workday"` and the slug, so dedup and scoring don't change.
-  Seven Workday-only boards carry a `manual_check` object and get the weekly Chrome read in the
+  Eight Workday-only boards (NVIDIA since D74) carry a `manual_check` object and get the weekly Chrome read in the
   manual-checks skill. A mirror that refuses is that day's error; nothing changes how the
   request looks. `pipeline/test_wd_mirror.py` covers it.
   [D72](DECISIONS.md#d72-four-workday-boards-read-from-the-employers-own-site),
