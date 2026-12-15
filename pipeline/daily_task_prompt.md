@@ -2912,7 +2912,7 @@ which /flash and the #follow-ups and #fleet-manage morning posts read. From 2026
 below, and they still say what earns an ask:
 
 1. **Something failed or was skipped** in a way that changes what he received today: a failed
-   package, SHORTFALL, a fallback that ran, a rejected push at Step 7. A `fleet` ask.
+   package, SHORTFALL, a fallback that ran, the unpushed commit at Step 7. A `fleet` ask.
 2. **An outcome that needs his reply landed at Step 0.5:** an interview, an assessment, an
    offer, or a recruiter asking him something. An `outcome` ask. A plain acknowledgement needs
    nothing from him; it stays a dashboard line.
@@ -3039,7 +3039,7 @@ the rest collapsed underneath. Shape:
   `confirm` is a package's open question (a location to confirm, a line to check before it
   goes out), with `row_sent` so it clears once he marks the role Sent or Skip. `outcome` and
   `promise` are Step 5's items 2 and 3. `fleet` is item 1 and anything wrong with the run or
-  the repo (a blocked push carries `pushed` with the commit; a throttled source, a dirty tree,
+  the repo (an unpushed commit carries `pushed` with the commit; a throttled source, a dirty tree,
   a misbehaving helper), and it goes to #fleet-manage, not #follow-ups. Use the same slug every
   run for the same thing, so the store recognizes it and doesn't ask twice. An FYI (a receipt
   recorded, a sibling req not tailored) is not an ask: leave it in `alerts` only. Never write
@@ -3052,11 +3052,11 @@ the rest collapsed underneath. Shape:
   those boards is over 7 days old. A `FAILED` or `SKIPPED` line is a Step 5 failure: send the
   email with the `asks` in it.
 - **Anything that needs him goes on the page, not only in this session (Aneesh, 2026-10-19).**
-  He doesn't open the scheduled run's session, so a question asked in its final message, a
-  blocked push, or a decision parked in the handoff never reaches him. Every item that waits on
+  He doesn't open the scheduled run's session, so a question asked in its final message, an
+  unpushed commit, or a decision parked in the handoff never reaches him. Every item that waits on
   him goes in the brief's `alerts`, worded as the ask: a decision with its options and your
-  pick, a step that failed and needs his approval (a rejected `git push` at Step 7 is the usual
-  one), and anything a step calls his call. This includes items found late in the run: add them
+  pick, a step that needs his approval (the unpushed commit at Step 7 is the usual one), and
+  anything a step calls his call. This includes items found late in the run: add them
   and re-run `build_dashboard.py` before the run ends. Don't write "the run will do X unless you
   say otherwise" unless a step actually does.
 - The file is gitignored with the rest of `pipeline/jobs/`. Never write it anywhere tracked.
@@ -3502,9 +3502,14 @@ gitignored — never `git add -f`, never restore run state into `CLAUDE.md`.
 ```bash
 git commit -m "pipeline: daily run 2026-09-04"
 ```
-```bash
-git push
-```
+
+**Stop at the commit; a scheduled run doesn't push (2026-12-15).** Every `git push` on this
+Mac waits for Aneesh's approval, and a scheduled run has nobody to give it: from 2026-11-16
+to 2026-12-15 all 25 nightly push attempts came back "needs a person's approval," and every
+commit went up later from a session on his word. So don't run `git push`. Put the `fleet`
+ask in the brief with the commit hash and `"clear_when": {"pushed": "<commit>"}` (Step 5a),
+and `feed_asks.py` clears it once a session pushes. If he's in this session and tells you to
+push, push.
 
 **Substitute today's literal date in that commit message.** This step used to
 read `git diff --cached --quiet || git commit -m "pipeline: daily run $(date
@@ -3542,10 +3547,10 @@ file and the lines this run added or changed, quoted (up to three; say how many 
 re-run `build_dashboard.py` (Step 5a). Every later run obeys these files, so a bad line in
 one repeats every night until someone sees it.
 
-If push is rejected: `git pull --rebase` once, push again; still failing → note in digest
-and move on. Never force-push. A push blocked on approval (the scheduled run can't answer the
-prompt) is an alert on the dashboard: add it to the brief's `alerts` with the commit hash and
-re-run `build_dashboard.py` (Step 5a).
+When he has asked for the push and it's rejected: `git pull --rebase` once, push again; still
+failing → note in digest and move on. Never force-push. An unpushed commit is an alert on the
+dashboard: add it to the brief's `alerts` with the commit hash and re-run `build_dashboard.py`
+(Step 5a).
 
 ## Step 8: Handoff file and final message (added 2026-10-09)
 

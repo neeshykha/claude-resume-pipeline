@@ -11,7 +11,8 @@ and action queue. Do **not** restore that state into this file.
 rewritten by each run's Step 8). It's an index of the day's evidence and says where the rest is.
 
 **A local commit on `main` here is as good as published.** Other sessions commit and push this
-branch (the daily run at Step 7, the portfolio routine). Decide whether something is fit for a
+branch (sessions on his word, the portfolio routine; the daily run commits at Step 7 and leaves
+the push to a session). Decide whether something is fit for a
 public repo when you commit it, not when you push. [D1](DECISIONS.md#d1-a-local-commit-reached-origin-within-the-hour)
 
 **Aneesh's phone number and email addresses never go in a tracked file**, not as a default, not
