@@ -38,13 +38,72 @@ import sys
 # still EXPAND inside double quotes. Stripping double quotes before the
 # substitution check hides exactly the case that prompted on 2026-09-04
 # (`git commit -m "... $(date +%F)"`), which is how this was caught.
-_Q_ALL = re.compile(r"'[^']*'|\"[^\"]*\"")
-_Q_SINGLE = re.compile(r"'[^']*'")
+#
+# The strip is a scan that follows the shell's quoting rules, not a regex
+# (changed 2026-12-15). The old `"[^"]*"` ended a double-quoted span at an
+# escaped quote, so `grep -E "\"(company|title)\": " file` left `|` outside
+# the span and was denied as a pipe: 19 of the daily run's 74 denials from
+# 2026-11-14 to 2026-12-15 were that shape, every one a plain grep. The same
+# regex could also HIDE a real operator: in `echo \"a | b \"` it took the two
+# escaped quotes as one span and stripped the pipe between them. The rules:
+#   - single quotes: literal up to the next `'`, no escapes (bash has none);
+#   - double quotes: a backslash takes the next character with it, so `\"`
+#     doesn't close the span;
+#   - outside quotes: a backslash makes the next character literal, so `\|`
+#     and `\;` aren't operators;
+#   - every backslash pair becomes `__`, so `\$(` stays inert and `\\$(`
+#     (an escaped backslash, then a real substitution) is still seen. The
+#     one exception is `\&` outside quotes, which stays as written: this hook
+#     doesn't check a lone `&`, so blanking it would turn `\&&` (a literal &,
+#     then a live background &) from denied into allowed. Found by a fuzz
+#     review, 2026-12-15. A lone-& check was tried and dropped: it denied
+#     the run's own heredoc appends whose text has an `&` ("Quokka & Wombat").
+#   - an unterminated quote leaves the rest of the command as it is, so a
+#     stray quote can never hide anything after it.
+_ESC = "__"
+
+
+def _strip_quotes(command: str, keep_double: bool) -> str:
+    out = []
+    i, n = 0, len(command)
+    while i < n:
+        c = command[i]
+        if c == "\\" and i + 1 < n:
+            out.append("\\&" if command[i + 1] == "&" else _ESC)
+            i += 2
+            continue
+        if c == "'":
+            end = command.find("'", i + 1)
+            if end == -1:
+                out.append(command[i:])
+                break
+            i = end + 1
+            continue
+        if c == '"':
+            j, span = i + 1, []
+            while j < n and command[j] != '"':
+                if command[j] == "\\" and j + 1 < n:
+                    span.append(_ESC)
+                    j += 2
+                    continue
+                span.append(command[j])
+                j += 1
+            if j >= n:
+                out.append(command[i:])
+                break
+            if keep_double:
+                out.append('"' + "".join(span) + '"')
+            i = j + 1
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
 
 STRIPPERS = {
     "raw": lambda c: c,
-    "single": lambda c: _Q_SINGLE.sub("", c),
-    "all": lambda c: _Q_ALL.sub("", c),
+    "single": lambda c: _strip_quotes(c, keep_double=True),
+    "all": lambda c: _strip_quotes(c, keep_double=False),
 }
 
 # (pattern, label, remedy, strip_mode)
